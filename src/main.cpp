@@ -1,38 +1,39 @@
-#include <cctype>
-#include <filesystem>
+#include "main.hpp"
 
 #include "arguments.hpp"
 #include "fileManagement.hpp"
-#include "main.hpp"
 #include "utils.hpp"
+
+#include <cctype>
+#include <filesystem>
 
 using namespace Console;
 
 FileManagement fm;
 
 void checkDefaultFolder() {
-  if (!fs::exists(fm.folderPath)) {
-    Console::println("> Default folder not detected. Creating a new one: ");
+	if (!fs::exists(fm.folderPath)) {
+		Console::println("> Default folder not detected. Creating a new one: ");
 
-    fm.createFolder(fm.folderPath);
-  }
+		fm.createFolder(fm.folderPath);
+	}
 }
 
-int main(int argc, char *argv[]) {
-  Console::println(greetings());
+int main(int argc, char* argv[]) {
+	Console::println(greetings());
 
-  checkDefaultFolder();
+	checkDefaultFolder();
 
-  validateArguments(argc, argv);
+	validateArguments(argc, argv);
 
-  return 0;
+	return 0;
 }
 
 std::string greetings() {
-  std::string user = fm.user;
+	std::string user = fm.user;
 
-  user[0] = std::toupper(user[0]);
-  std::string name = user;
+	user[0] = std::toupper(user[0]);
+	std::string name = user;
 
-  return "> Hello, " + name + "!";
+	return "> Hello, " + name + "!";
 }
