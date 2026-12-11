@@ -13,7 +13,7 @@ extern FileManagement fm;
 std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
   std::vector<AppImageApp> installedApps;
 
-  println("> Scanning " + defaultFolder.string() + " folder...");
+  Console::printInfo("Scanning " + defaultFolder.string() + " folder...");
 
   if (!fs::exists(defaultFolder)) {
     printError("No default folder detected. Aborting program");
