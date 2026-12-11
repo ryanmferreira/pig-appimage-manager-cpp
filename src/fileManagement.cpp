@@ -1,12 +1,17 @@
+#include <cstdlib>
 #include <filesystem>
-#include <iostream>
+#include <string>
 
 #include "fileManagement.hpp"
+#include "utils.hpp"
+
+using namespace Console;
 
 void showPermissions(std::filesystem::perms permission) {
   using std::filesystem::perms;
   auto show = [=](char op, perms perm) {
-    std::cout << (perms::none == (perm & permission) ? '-' : op);
+    auto result = perms::none == (perm & permission) ? '-' : op;
+    Console::println(std::string(1, result));
   };
 
   show('r', perms::owner_read);
@@ -18,23 +23,21 @@ void showPermissions(std::filesystem::perms permission) {
   show('r', perms::others_read);
   show('w', perms::others_write);
   show('x', perms::others_exec);
-  std::cout << '\n';
+  Console::println("");
 }
 
 void FileManagement::createFolder(fs::path &filePath) {
   if (fs::create_directories(filePath)) {
-    std::cout << "\n> Folder " << filePath << " created successfully!\n"
-              << std::endl;
+    Console::println("\n> Folder " + filePath.string() +
+                     " created successfully!");
   } else {
-    std::cout << "\n> Folder already exists or failed to create.\n "
-              << std::endl;
+    Console::println("\n> Folder already exists or failed to create.");
   }
 }
 
 void FileManagement::copyFile(fs::path &sourcePath) {
   fs::path fileFolderName = sourcePath.stem();
   fs::path fileName = sourcePath.filename();
-
   fs::path appFolder = saveLocation / fileFolderName;
 
   createFolder(appFolder);
@@ -45,14 +48,19 @@ void FileManagement::copyFile(fs::path &sourcePath) {
     bool success = fs::copy_file(sourcePath, destinationPath);
 
     if (success) {
-      std::cout << "> Successfuly copied file " << destinationPath.filename()
-                << " to " << destinationPath << std::endl;
+      Console::println("> Successfully copied file " +
+                       destinationPath.filename().string() + " to " +
+                       destinationPath.string());
 
       giveExecPermissions(destinationPath);
     }
   } catch (const fs::filesystem_error &error) {
-    std::cerr << "Error copying file: maybe the file " << fileName
-              << " already exists in " << saveLocation << std::endl;
+    if (error.code() == std::errc::file_exists) {
+      Console::printError("Error: The file " + fileName.string() +
+                          " already exists in " + saveLocation);
+    } else {
+      Console::printError("Error copying file: " + std::string(error.what()));
+    }
   }
 }
 
@@ -60,49 +68,49 @@ void FileManagement::giveExecPermissions(fs::path &filePath) {
   try {
     fs::permissions(filePath, fs::perms::owner_exec, fs::perm_options::add);
 
-    std::cout << "\n> Added execution permission for the file "
-              << filePath.filename() << std::endl;
+    Console::println("\n> Added execution permission for the file " +
+                     filePath.filename().string());
 
     showPermissions(std::filesystem::status(filePath).permissions());
-
   } catch (const fs::filesystem_error &error) {
-    std::cerr << "\n> Error: " << error.what() << std::endl;
+    Console::printError(error.what());
   }
 }
 
 void FileManagement::openFile(fs::path &filePath) {
-  std::cout << "\n> Attempting to open file " << filePath.filename() << "!"
-            << std::endl;
+  Console::println("\n> Attempting to open file " +
+                   filePath.filename().string() + "!");
 
-  bool result = std::system(filePath.c_str());
+  std::filesystem::path command = "\"" + filePath.string() + "\"";
+  int result = std::system(command.c_str());
 
-  try {
-    if (result == 0) {
-      std::cout << "\n> File " << filePath.filename()
-                << " executed successfully!" << std::endl;
-    }
-  } catch (int errorCode) {
-    std::cerr << "\n> Error: Failed to open the file " << filePath << std::endl;
+  if (result == 0) {
+    Console::println("\n> File " + filePath.filename().string() +
+                     " executed successfully!");
+  } else {
+    Console::printError("Failed to open the file " + filePath.string());
   }
 }
 
 void FileManagement::createAppHomeFolder(fs::path &filePath) {
-  std::cout << "\n> Creating .home folder for " << filePath.filename()
-            << std::endl;
+  Console::println("\n> Creating .home folder for " +
+                   filePath.filename().string());
 
   fs::path appHomeFolder = filePath.string() + ".home";
   createFolder(appHomeFolder);
 }
 
 void FileManagement::deleteFile(fs::path &filePath) {
-  bool success = fs::exists(filePath) && fs::is_regular_file(filePath);
-
   try {
-    if (success) {
+    if (fs::exists(filePath) && fs::is_regular_file(filePath)) {
       fs::remove(filePath);
+      Console::println("\n> File " + filePath.string() +
+                       " deleted successfully!");
+    } else {
+      Console::printWarning("File " + filePath.string() +
+                            " does not exist or is not a regular file.");
     }
-  } catch (int errorCode) {
-    std::cerr << "\n> Error: File " << filePath
-              << " does not exist or is not a regular file." << std::endl;
+  } catch (const fs::filesystem_error &error) {
+    Console::printError("\n> Error deleting file: " + error.code().message());
   }
 }

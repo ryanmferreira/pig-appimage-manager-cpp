@@ -1,24 +1,27 @@
 #include <filesystem>
-#include <iostream>
 
 #include "arguments.hpp"
 #include "fileManagement.hpp"
 #include "scanApps.hpp"
+#include "utils.hpp"
+
+using namespace Console;
 
 extern FileManagement fm;
 
 void handleHelp() {
-  std::cout << "\n> Available commands:\n"
-            << " help          - Display this help message\n"
-            << " copy <source> - Copy a file to the default folder\n"
-            << " open <file>   - Open a file\n"
-            << " show          - Display installed apps."
-            << " home <file>   - Create a .home folder for the specified app\n"
-            << std::endl;
+  Console::print(
+      "\n> Available commands:\n"
+      " help          - Display this help message\n"
+      " copy <source> - Copy a file to the default folder\n"
+      " open <file>   - Open a file\n"
+      " show          - Display installed apps.\n"
+      " delete <file> - Delete a file\n"
+      " home <file>   - Create a .home folder for the specified app\n");
 }
 
 void handleInvalidCommand() {
-  std::cout << "\n> You typed an invalid command." << std::endl;
+  Console::printError("You typed an invalid command.");
 }
 
 void validateArguments(int argc, char *argv[]) {
@@ -28,9 +31,7 @@ void validateArguments(int argc, char *argv[]) {
   bool isValidCommand = false;
 
   if (argc < 2) {
-    std::cout
-        << "\n> No command provided. Use 'help' to see available commands."
-        << std::endl;
+    Console::println("\n> No command provided. Use 'help' to see available commands.");
     return;
   }
 
@@ -58,15 +59,15 @@ void validateArguments(int argc, char *argv[]) {
   }
 
   if (argc < 3) {
-    std::cout << "\n> Error: '" << command << "' requires a file path.\n "
-              << "Usage: pig " << command << " <path>" << std::endl;
+    Console::printError(command + " requires a file path.");
+    Console::printInfo("Usage: pig " + command + " <path>");
     return;
   }
 
   fs::path targetPath = argv[2];
 
   if (command == "copy") {
-    std::cout << "\n> Adding file to apps folder..." << std::endl;
+    Console::println("\n> Adding file to apps folder...");
     fm.copyFile(targetPath);
   } else if (command == "open") {
     fm.openFile(targetPath);

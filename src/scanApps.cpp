@@ -1,21 +1,22 @@
 #include <filesystem>
-#include <iostream>
 #include <string>
 #include <vector>
 
 #include "fileManagement.hpp"
 #include "scanApps.hpp"
+#include "utils.hpp"
+
+using namespace Console;
 
 extern FileManagement fm;
 
 std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
   std::vector<AppImageApp> installedApps;
 
-  std::cout << "> Scanning " + defaultFolder.string() + " folder..."
-            << std::endl;
+  println("> Scanning " + defaultFolder.string() + " folder...");
 
   if (!fs::exists(defaultFolder)) {
-    std::cerr << "> No default folder detected. Aborting program" << std::endl;
+    printError("No default folder detected. Aborting program");
     return installedApps;
   }
 
@@ -50,15 +51,14 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 void loadInstalledApps() {
   std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
 
-  std::cout << "\n> Installed AppImage apps:" << std::endl;
+  Console::println("\n> Installed AppImage apps:");
 
   if (installedApps.empty()) {
-    std::cout << "> No AppImage apps found in the default folder." << std::endl;
+    Console::printInfo("No AppImage apps found in the default folder.");
     return;
   }
 
   for (const auto &app : installedApps) {
-    std::cout << " - " << app.name << " (" << app.binaryPath << ")"
-              << std::endl;
+    Console::println(" - " + app.name + " (" + app.binaryPath.string() + ")");
   }
 }

@@ -1,25 +1,25 @@
 #include <cctype>
 #include <filesystem>
-#include <iostream>
 
 #include "arguments.hpp"
 #include "fileManagement.hpp"
 #include "main.hpp"
-#include "scanApps.hpp"
+#include "utils.hpp"
+
+using namespace Console;
 
 FileManagement fm;
 
 void checkDefaultFolder() {
   if (!fs::exists(fm.folderPath)) {
-    std::cout << "> Default folder not detected. Creating a new one: "
-              << std::endl;
+    Console::println("> Default folder not detected. Creating a new one: ");
 
     fm.createFolder(fm.folderPath);
   }
 }
 
 int main(int argc, char *argv[]) {
-  std::cout << greetings() << std::endl;
+  Console::println(greetings());
 
   checkDefaultFolder();
 
