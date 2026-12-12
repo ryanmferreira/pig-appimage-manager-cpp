@@ -4,6 +4,8 @@ PIG is an `.AppImage` manager with two frontends: a GTK4 desktop window and a co
 
 The project arose from specific needs of mine that various other managers fail to meet.
 
+![PIG main window](media/screenshot.png)
+
 ## Default Storage Path
 
 Applications are managed inside:
@@ -18,7 +20,8 @@ Each app gets its own subdirectory, named after the file stem:
 ~/Programs/AppImage/
 └── MyApp/
     ├── MyApp.AppImage
-    └── MyApp.AppImage.home/   # optional, created by `pig home`
+    ├── MyApp.AppImage.home/     # optional, created from the GUI or `pig home`
+    └── MyApp.AppImage.config/   # optional, created from the GUI
 ```
 
 The path is defined in `include/fileManagement.hpp` (`FileManagement::defaultLocation`). A custom path is not configurable yet.
@@ -85,9 +88,10 @@ The window lists the installed AppImages and offers:
 
 * **Add** - pick an `.AppImage` file and copy it into the managed folder
 * **Refresh** - rescan the managed folder
-* **Run / Delete / Create .home folder** - per-app actions in the row menu
+* **Play** - launch an installed app
+* **Row menu** - Uninstall, Create `.home` folder, Create `.config` folder
 
-The same operations are available from the command line:
+The main operations are also available from the command line:
 
 ```bash
 ./build/pig help
@@ -100,11 +104,11 @@ The same operations are available from the command line:
 
 | Command | What it does |
 | --- | --- |
-| `copy <source>` | Copies the file to `~/Programs/AppImage/<stem>/<file>` and adds the owner execute permission |
+| `copy <source>` | Copies the file to `~/Programs/AppImage/<stem>/<file>`, replacing an existing copy, and adds the owner execute permission |
 | `show` | Scans the managed folder and lists the installed apps |
 | `open <path>` | Launches the file as a detached subprocess (no shell involved) |
 | `home <path>` | Creates a `<path>.home` directory next to the binary |
-| `delete <path>` | Removes the **parent directory** of the given file (binary plus its `.home` data) |
+| `delete <path>` | Uninstalls an app by removing its parent directory (binary plus `.home`/`.config` data) |
 | `help`, `--help`, `-h` | Shows the command list |
 
 ## Project Structure
@@ -123,6 +127,8 @@ The same operations are available from the command line:
 │   │   └── mainWindow.hpp
 │   └── utils.hpp
 ├── LICENSE
+├── media
+│   └── screenshot.png
 ├── README.md
 └── src
     ├── arguments.cpp
@@ -137,9 +143,9 @@ The same operations are available from the command line:
 ## Current Limitations
 
 * The storage path is hardcoded; there is no flag or config file to change it yet.
-* `copy` does not replace an AppImage that is already installed.
 * `delete` (CLI) removes the whole app directory without asking for confirmation. In the GTK interface, a confirmation dialog is shown.
-* Only `.home` is created; the `.config` directory and the sandboxed launch are not implemented yet.
+* `.home` and `.config` folders can be created, but launching an app does not point `HOME` or `XDG_CONFIG_HOME` at them yet.
+* Apps are identified by the AppImage file stem, so a changed upstream filename creates a separate entry.
 
 ## Roadmap
 
@@ -149,10 +155,11 @@ The same operations are available from the command line:
 * [x] **Directory Isolation:** Create a dedicated subdirectory for each application.
 * [x] **Ingestion:** Copy the target `.AppImage` into its specific subdirectory.
 * [x] **Permissions:** Apply executable permissions (`chmod +x`) programmatically.
-* [x] **GTK Interface:** List, add, refresh, run, delete, and create `.home` folders from a native window.
+* [x] **GTK Interface:** List, add, refresh, launch, uninstall, and create sandbox folders from a native window.
 * [ ] **Custom Path:** Accept a storage path via flag or configuration file.
-* [ ] **Initialization & Launch:** Generate empty `.home` and `.config` directories adjacent to the binary *before* the initial execution, and launch the process with `HOME` pointing at the sandbox.
-* [ ] **Replace:** Allow re-importing an existing app to update its binary.
+* [x] **Sandbox Folders:** Create `<binary>.home` and `<binary>.config` directories next to the binary.
+* [ ] **Sandboxed Launch:** Launch the process with `HOME`/`XDG_CONFIG_HOME` pointing at those folders.
+* [x] **Replace:** Re-importing an existing app copies over its binary.
 
 ### Phase 2: Desktop Integration
 
