@@ -26,7 +26,7 @@ std::string greetings() {
 	std::string name;
 
 	if (!user.empty()) {
-		user[0] = std::toupper(user[0]);
+		user[0] = static_cast<char>(std::toupper(user[0]));
 		name = user;
 	} else {
 		name = "User";

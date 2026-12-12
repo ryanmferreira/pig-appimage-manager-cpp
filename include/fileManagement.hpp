@@ -34,8 +34,8 @@ class FileManagement {
 	FileResult copyFile(fs::path& sourcePath);
 	FileResult giveExecPermissions(fs::path& filePath);
 
-	FileResult createAppHomeFolder(fs::path& filePath);
-	FileResult removeAppHomeFolder(fs::path& filePath);
+	FileResult createAppSandboxFolder(fs::path& filePath, std::string folderName);
+	FileResult removeAppSandboxFolder(fs::path& filePath, std::string folderName);
 
 	FileResult launchApp(fs::path& filePath);
 

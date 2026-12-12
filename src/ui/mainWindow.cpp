@@ -115,7 +115,7 @@ void MainWindow::updateAppList() {
 	stats->add_css_class("dim-label");
 	stats->set_halign(Gtk::Align::START);
 
-	for (const auto& app : installedApps) {
+	for (const AppImageApp& app : installedApps) {
 		MainWindow::addAppRow(app.appName, app.appPath.string());
 	}
 }
@@ -149,6 +149,17 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	path_label->set_xalign(0);
 	path_label->add_css_class("dim-label");
 
+	auto* launch = Gtk::make_managed<Gtk::Button>();
+	launch->set_icon_name("play-symbolic");
+	launch->add_css_class("flat");
+	launch->set_tooltip_text("Launch " + appName);
+	launch->set_halign(Gtk::Align::END);
+
+	launch->signal_clicked().connect([appPath]() {
+		fs::path filePath = appPath;
+		fm.launchApp(filePath);
+	});
+
 	auto* more = Gtk::make_managed<Gtk::MenuButton>();
 	more->set_icon_name("view-more-symbolic");
 	more->add_css_class("flat");
@@ -158,25 +169,20 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	auto* pop = Gtk::make_managed<Gtk::Popover>();
 	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
 
-	std::string options[] = {"Run", "Delete", "Create .home folder"};
+	std::string options[] = {"Uninstall", "Create .home folder", "Create .config folder"};
 
-	for (auto item : options) {
+	for (std::string item : options) {
 		auto* button = Gtk::make_managed<Gtk::Button>();
 		button->set_label(item);
 		button->set_hexpand(true);
 		button->add_css_class("flat");
 		popBox->append(*button);
 
-		if (item == "Run") {
-			button->signal_clicked().connect([appPath]() {
-				fs::path filePath = appPath;
-				fm.launchApp(filePath);
-			});
-		} else if (item == "Delete") {
+		if (item == "Uninstall") {
 			button->signal_clicked().connect([this, appPath]() {
-				auto confirmation = Gtk::AlertDialog::create("Are you sure you want to delete " + fs::path(appPath).filename().string() + "?");
+				auto confirmation = Gtk::AlertDialog::create("Are you sure you want to uninstall " + fs::path(appPath).filename().string() + "?");
 				confirmation->set_modal(true);
-				confirmation->set_buttons({"Cancel", "Delete"});
+				confirmation->set_buttons({"Cancel", "Uninstall"});
 
 				confirmation->set_cancel_button(0);
 				confirmation->set_default_button(0);
@@ -196,7 +202,7 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 							dialog->set_modal(true);
 							dialog->show();
 						} else {
-							fileResult = {false, LogLevel::Info, "Deletion cancelled."};
+							fileResult = {false, LogLevel::Info, "Uninstall cancelled."};
 						}
 					} catch (const Glib::Error& err) {
 					}
@@ -205,7 +211,16 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 		} else if (item == "Create .home folder") {
 			button->signal_clicked().connect([appPath]() {
 				fs::path filePath = appPath;
-				auto result = fm.createAppHomeFolder(filePath);
+				FileResult result = fm.createAppSandboxFolder(filePath, "home");
+
+				auto dialog = Gtk::AlertDialog::create(result.message);
+				dialog->set_modal(true);
+				dialog->show();
+			});
+		} else if (item == "Create .config folder") {
+			button->signal_clicked().connect([appPath]() {
+				fs::path filePath = appPath;
+				FileResult result = fm.createAppSandboxFolder(filePath, "config");
 
 				auto dialog = Gtk::AlertDialog::create(result.message);
 				dialog->set_modal(true);
@@ -227,6 +242,7 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 
 	hbox->append(*vbox);
 
+	hbox->append(*launch);
 	hbox->append(*more);
 
 	row->set_child(*hbox);
@@ -238,29 +254,34 @@ void MainWindow::showAddDialog() {
 	auto dialog = Gtk::FileDialog::create();
 	dialog->set_title("Select an AppImage file to add");
 
+	auto filters = Gio::ListStore<Gtk::FileFilter>::create();
+
 	auto filterAppImage = Gtk::FileFilter::create();
 	filterAppImage->set_name("AppImage files");
 
 	std::vector<std::string> patterns = {"*.AppImage", "*.appimage", "*.Appimage", "*.appImage", "*.APPIMAGE"};
 
-	for (const auto& pattern : patterns) {
+	for (const std::string& pattern : patterns) {
 		filterAppImage->add_pattern(pattern);
 	}
 
+	filters->append(filterAppImage);
+
+	dialog->set_filters(filters);
 	dialog->set_default_filter(filterAppImage);
 
 	dialog->open(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {
-			auto folder = dialog->open_finish(result);
-			fs::path sourcePath = folder->get_path();
+			auto file = dialog->open_finish(result);
+			fs::path sourcePath = file->get_path();
 
-			auto fileResult = fm.copyFile(sourcePath);
+			FileResult fileResult = fm.copyFile(sourcePath);
 
-			if (fileResult.ok) {
-				updateAppList();
-			}
+			updateAppList();
 		} catch (const Gtk::DialogError& err) {
+			// TODO: Handle dialog error
 		} catch (const Glib::Error& err) {
+			// TODO: Handle Glib error
 		}
 	});
 }

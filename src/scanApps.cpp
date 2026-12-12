@@ -18,22 +18,21 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 
 	if (!fs::exists(defaultFolder)) {
 		printError("No default folder detected. Aborting program");
+
 		return installedApps;
 	}
 
-	for (const auto& entry : fs::directory_iterator(defaultFolder)) {
+	for (const fs::directory_entry& entry : fs::directory_iterator(defaultFolder)) {
 		if (entry.is_directory()) {
 			fs::path subFolder = entry.path();
 			std::string appName = subFolder.filename().string();
 
 			fs::path expectedBinary;
 
-			for (const auto& file : fs::directory_iterator(subFolder)) {
-				auto extension = file.path().extension();
+			for (const fs::directory_entry& file : fs::directory_iterator(subFolder)) {
+				fs::path extension = file.path().extension();
 
-				auto toLower = Utils::toLower(extension.string());
-
-				if (toLower == ".appimage") {
+				if (Utils::toLower(extension.string()) == ".appimage") {
 					expectedBinary = file.path();
 					break;
 				}
@@ -43,6 +42,7 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 				AppImageApp app;
 				app.appName = appName;
 				app.appPath = expectedBinary;
+
 				installedApps.push_back(app);
 			}
 		}
@@ -61,7 +61,7 @@ void loadInstalledApps() {
 		return;
 	}
 
-	for (const auto& app : installedApps) {
+	for (const AppImageApp& app : installedApps) {
 		Console::println(" - " + app.appName + " (" + app.appPath.string() + ")");
 	}
 }

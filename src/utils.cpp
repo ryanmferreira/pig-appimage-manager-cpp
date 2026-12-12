@@ -35,10 +35,10 @@ void printInfo(const std::string& message) {
 
 namespace Utils {
 std::string toLower(std::string string) {
-	auto toLower = string;
+	std::string toLower = string;
 
-	for (auto& x : toLower) {
-		x = static_cast<char>(tolower(static_cast<char>(x)));
+	for (char& x : toLower) {
+		x = static_cast<char>(tolower(static_cast<unsigned char>(x)));
 	}
 
 	return toLower;

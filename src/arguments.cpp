@@ -5,6 +5,7 @@
 #include "utils.hpp"
 
 #include <filesystem>
+#include <string>
 
 using namespace Console;
 
@@ -30,7 +31,7 @@ void validateArguments(int argc, char* argv[]) {
 
 	bool isValidCommand = false;
 
-	for (const auto& cmd : validCommands) {
+	for (const std::string& cmd : validCommands) {
 		if (cmd == argv[1]) {
 			isValidCommand = true;
 			break;
@@ -69,6 +70,6 @@ void validateArguments(int argc, char* argv[]) {
 	} else if (command == "delete") {
 		fm.destroyApp(targetPath);
 	} else if (command == "home") {
-		fm.createAppHomeFolder(targetPath);
+		fm.createAppSandboxFolder(targetPath, "home");
 	}
 }
