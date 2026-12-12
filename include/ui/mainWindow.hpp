@@ -1,6 +1,7 @@
 #pragma once
 
 #include "scanApps.hpp"
+
 #include <gtkmm.h>
 #include <gtkmm/widget.h>
 
@@ -11,6 +12,7 @@ class MainWindow : public Gtk::Window {
 	Gtk::Widget* loadApps();
 	Gtk::Stack m_stack;
 	Gtk::ListBox* m_app_list = nullptr;
+	Gtk::Label* stats = nullptr;
 
 	static int initializeWindow(int argc, char* argv[]);
 

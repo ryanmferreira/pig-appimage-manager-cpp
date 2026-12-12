@@ -3,6 +3,7 @@
 #include "fileManagement.hpp"
 #include "scanApps.hpp"
 
+#include <gtkmm/enums.h>
 #include <string>
 #include <vector>
 
@@ -16,9 +17,8 @@ MainWindow::MainWindow() {
 	auto css = Gtk::CssProvider::create();
 
 	css->load_from_data(R"(
-    window, stack { background-color: #222226; }
     headerbar     { background-color: #222226; border: none; box-shadow: none; }
-	list, list row { border-radius: 12px; }
+	list, row { border-radius: 12px; }
 	)");
 
 	Gtk::StyleContext::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
@@ -72,21 +72,14 @@ Gtk::Widget* MainWindow::loadApps() {
 	m_app_list = Gtk::make_managed<Gtk::ListBox>();
 	m_app_list->set_expand(true);
 
+	stats = Gtk::make_managed<Gtk::Label>();
+
 	updateAppList();
 
 	auto* title = Gtk::make_managed<Gtk::Label>("Applications");
 	title->add_css_class("title-1");
 	title->set_hexpand(true);
 	title->set_halign(Gtk::Align::START);
-
-	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
-
-	auto size = installedApps.size();
-
-	std::string text = std::to_string(size) + " apps installed";
-	auto* stats = Gtk::make_managed<Gtk::Label>(text);
-	stats->add_css_class("dim-label");
-	stats->set_halign(Gtk::Align::START);
 
 	btn_box->append(*title);
 	btn_box->append(*refresh_btn);
@@ -108,6 +101,12 @@ void MainWindow::updateAppList() {
 	m_app_list->remove_all();
 
 	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
+
+	std::string text = std::to_string(installedApps.size()) + " apps installed";
+
+	stats->set_text(text);
+	stats->add_css_class("dim-label");
+	stats->set_halign(Gtk::Align::START);
 
 	for (const auto& app : installedApps) {
 		MainWindow::addAppRow(app.appName, app.appPath.string());
@@ -138,6 +137,11 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	auto* name_label = Gtk::make_managed<Gtk::Label>(appName);
 
 	auto* path_label = Gtk::make_managed<Gtk::Label>(appPath);
+
+	path_label->set_ellipsize(Pango::EllipsizeMode::START);
+	// path_label->set_max_width_chars(50);
+	path_label->set_xalign(0);
+	path_label->add_css_class("dim-label");
 
 	auto* more = Gtk::make_managed<Gtk::MenuButton>();
 	more->set_icon_name("view-more-symbolic");
@@ -183,6 +187,8 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 
 	vbox->append(*ibox);
 	vbox->append(*path_label);
+
+	vbox->set_tooltip_text(appPath);
 
 	hbox->append(*vbox);
 

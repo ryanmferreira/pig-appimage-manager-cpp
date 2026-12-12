@@ -1,23 +1,39 @@
 #pragma once
+
+#include <cstdlib>
 #include <filesystem>
+#include <string>
 
 namespace fs = std::filesystem;
 
+enum class LogLevel {
+	Info,
+	Success,
+	Warning,
+	Error
+};
+
+struct FileResult {
+	bool ok;
+	LogLevel level;
+	std::string message;
+};
+
 class FileManagement {
   public:
-	const std::string user = std::getenv("USER");
-	const std::string home = std::getenv("HOME");
+	const std::string user = std::getenv("USER") ? std::getenv("USER") : "";
+	const std::string home = std::getenv("HOME") ? std::getenv("HOME") : "";
 
-	std::string defaultLocation = "/Programs/AppImages/";
-	std::string saveLocation = home + defaultLocation;
+	fs::path defaultLocation = "Programs/AppImage";
+	fs::path saveLocation = fs::path(home) / defaultLocation;
 
 	fs::path folderPath = saveLocation;
 
-	void createFolder(fs::path& filePath);
-	void createAppHomeFolder(fs::path& filePath);
-	void copyFile(fs::path& sourcePath);
-	void giveExecPermissions(fs::path& filePath);
-	void openFile(fs::path& filePath);
-	void deleteFile(fs::path& filePath);
-	void deleteApp(fs::path& filePath);
+	FileResult createFolder(fs::path& filePath);
+	FileResult createAppHomeFolder(fs::path& filePath);
+	FileResult copyFile(fs::path& sourcePath);
+	FileResult giveExecPermissions(fs::path& filePath);
+	FileResult openFile(fs::path& filePath);
+	FileResult deleteFile(fs::path& filePath);
+	FileResult deleteApp(fs::path& filePath);
 };
