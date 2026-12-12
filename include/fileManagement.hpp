@@ -27,13 +27,18 @@ class FileManagement {
 	fs::path defaultLocation = "Programs/AppImage";
 	fs::path saveLocation = fs::path(home) / defaultLocation;
 
-	fs::path folderPath = saveLocation;
+	fs::path outputDirectoryPath = saveLocation;
 
 	FileResult createFolder(fs::path& filePath);
-	FileResult createAppHomeFolder(fs::path& filePath);
+
 	FileResult copyFile(fs::path& sourcePath);
 	FileResult giveExecPermissions(fs::path& filePath);
+
+	FileResult createAppHomeFolder(fs::path& filePath);
+	FileResult removeAppHomeFolder(fs::path& filePath);
+
 	FileResult openFile(fs::path& filePath);
-	FileResult deleteFile(fs::path& filePath);
-	FileResult deleteApp(fs::path& filePath);
+
+	FileResult deleteFileOrFolder(fs::path& filePath);
+	FileResult destroyApp(fs::path& filePath);
 };

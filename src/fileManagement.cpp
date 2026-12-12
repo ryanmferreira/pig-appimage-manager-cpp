@@ -31,23 +31,25 @@ void showPermissions(std::filesystem::perms permission) {
 }
 
 FileResult FileManagement::createFolder(fs::path& filePath) {
+	std::string message;
+
 	try {
 		bool created = fs::create_directories(filePath);
 
 		if (created) {
-			std::string message = "Folder " + filePath.string() + " created successfully!";
+			message = "Folder " + filePath.string() + " created successfully!";
 			Console::printSuccess(message);
 
 			return {true, LogLevel::Success, message};
 		}
 	} catch (const fs::filesystem_error& error) {
 		if (error.code() == std::errc::file_exists) {
-			std::string message = "Home folder " + filePath.string() + " already exists. Skipping creation.";
+			message = "Home folder " + filePath.string() + " already exists. Skipping creation.";
 			Console::printWarning(message);
 
 			return {false, LogLevel::Warning, message};
 		} else {
-			std::string message = "Error creating folder: " + error.code().message();
+			message = "Error creating folder: " + error.code().message();
 			Console::printError(message);
 
 			return {false, LogLevel::Error, message};
@@ -58,9 +60,11 @@ FileResult FileManagement::createFolder(fs::path& filePath) {
 }
 
 FileResult FileManagement::copyFile(fs::path& sourcePath) {
+	std::string message;
+
 	fs::path fileFolderName = sourcePath.stem();
 	fs::path fileName = sourcePath.filename();
-	fs::path appFolder = saveLocation / fileFolderName;
+	fs::path appFolder = outputDirectoryPath / fileFolderName;
 
 	FileResult result = createFolder(appFolder);
 
@@ -74,7 +78,7 @@ FileResult FileManagement::copyFile(fs::path& sourcePath) {
 		bool copied = fs::copy_file(sourcePath, destinationPath);
 
 		if (copied) {
-			std::string message = "Copied file " + destinationPath.filename().string() + " to " + destinationPath.string();
+			message = "Copied file " + destinationPath.filename().string() + " to " + destinationPath.string();
 			Console::printSuccess(message);
 
 			FileResult execResult = giveExecPermissions(destinationPath);
@@ -87,12 +91,12 @@ FileResult FileManagement::copyFile(fs::path& sourcePath) {
 		}
 	} catch (const fs::filesystem_error& error) {
 		if (error.code() == std::errc::file_exists) {
-			std::string message = "File " + fileName.string() + " already exists in " + saveLocation.string() + ". Skipping copy.";
+			message = "File " + fileName.string() + " already exists in " + outputDirectoryPath.string() + ". Skipping copy.";
 			Console::printWarning(message);
 
 			return {false, LogLevel::Warning, message};
 		} else {
-			std::string message = "Error copying file: " + error.code().message();
+			message = "Error copying file: " + error.code().message();
 			Console::printError(message);
 
 			return {false, LogLevel::Error, message};
@@ -103,17 +107,19 @@ FileResult FileManagement::copyFile(fs::path& sourcePath) {
 }
 
 FileResult FileManagement::giveExecPermissions(fs::path& filePath) {
+	std::string message;
+
 	try {
 		fs::permissions(filePath, fs::perms::owner_exec, fs::perm_options::add);
 
-		std::string message = "Execution permission added successfully for the file " + filePath.filename().string();
+		message = "Execution permission added successfully for the file " + filePath.filename().string();
 		Console::printSuccess(message);
 
 		showPermissions(std::filesystem::status(filePath).permissions());
 
 		return {true, LogLevel::Success, message};
 	} catch (const fs::filesystem_error& error) {
-		std::string message = "Error giving execution permission: " + error.code().message();
+		message = "Error giving execution permission: " + error.code().message();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};
@@ -124,16 +130,17 @@ FileResult FileManagement::giveExecPermissions(fs::path& filePath) {
 
 FileResult FileManagement::openFile(fs::path& filePath) {
 	Console::printInfo("Attempting to open file " + filePath.filename().string() + "!");
+	std::string message;
 
 	try {
 		Gio::Subprocess::create({filePath});
 
-		std::string message = "Opening file " + filePath.filename().string() + "...";
+		message = "Opening file " + filePath.filename().string() + "...";
 		Console::printSuccess(message);
 
 		return {true, LogLevel::Success, message};
 	} catch (const Glib::Error& error) {
-		std::string message = "Failed to open the file " + filePath.filename().string() + ": " + error.what();
+		message = "Failed to open the file " + filePath.filename().string() + ": " + error.what();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};
@@ -144,12 +151,13 @@ FileResult FileManagement::openFile(fs::path& filePath) {
 
 FileResult FileManagement::createAppHomeFolder(fs::path& filePath) {
 	Console::printInfo("Creating .home folder for " + filePath.filename().string());
+	std::string message;
 
 	try {
 		fs::path appHomeFolder = filePath.string() + ".home";
 		auto execResult = createFolder(appHomeFolder);
 
-		std::string message = execResult.message;
+		message = execResult.message;
 
 		if (!fs::exists(appHomeFolder)) {
 			message = "Created .home folder for " + filePath.filename().string();
@@ -165,7 +173,7 @@ FileResult FileManagement::createAppHomeFolder(fs::path& filePath) {
 
 		return {true, LogLevel::Success, message};
 	} catch (const fs::filesystem_error& error) {
-		std::string message = "Error creating .home folder: " + error.code().message();
+		message = "Error creating .home folder: " + error.code().message();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};
@@ -174,25 +182,52 @@ FileResult FileManagement::createAppHomeFolder(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::deleteFile(fs::path& filePath) {
+FileResult FileManagement::removeAppHomeFolder(fs::path& filePath) {
+	Console::printInfo("Removing .home folder for " + filePath.filename().string());
+	std::string message;
+
+	try {
+		fs::path appHomeFolder = filePath.string() + ".home";
+
+		auto result = deleteFileOrFolder(appHomeFolder);
+
+		if (result.ok) {
+			message = "Removed .home folder for " + filePath.filename().string();
+			Console::printSuccess(message);
+
+			return {true, LogLevel::Success, message};
+		}
+	} catch (const fs::filesystem_error& error) {
+		message = "Error removing .home folder: " + error.code().message();
+		Console::printError(message);
+
+		return {false, LogLevel::Error, message};
+	}
+	
+	return {};
+}
+
+FileResult FileManagement::deleteFileOrFolder(fs::path& filePath) {
+	std::string message;
+
 	try {
 		if (fs::exists(filePath)) {
-			auto deleted = fs::remove(filePath);
+			auto deleted = fs::remove_all(filePath);
 
 			if (deleted) {
-				std::string message = "Deleted file " + filePath.string() + "!";
+				message = "Deleted file " + filePath.string() + "!";
 				Console::printSuccess(message);
 
 				return {true, LogLevel::Success, message};
 			}
 		} else {
-			std::string message = "File " + filePath.string() + " does not exist.";
+			message = "File " + filePath.string() + " does not exist.";
 			Console::printWarning(message);
 
 			return {false, LogLevel::Warning, message};
 		}
 	} catch (const fs::filesystem_error& error) {
-		std::string message = "Error deleting file: " + error.code().message();
+		message = "Error deleting file: " + error.code().message();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};
@@ -201,25 +236,27 @@ FileResult FileManagement::deleteFile(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::deleteApp(fs::path& filePath) {
+FileResult FileManagement::destroyApp(fs::path& filePath) {
+	std::string message;
+
 	try {
 		if (fs::exists(filePath)) {
 			auto deleted = fs::remove_all(filePath.parent_path());
 
 			if (deleted) {
-				std::string message = "Deleted app " + filePath.string() + "!";
+				message = "Deleted app " + filePath.string() + "!";
 				Console::printSuccess(message);
 
 				return {true, LogLevel::Success, message};
 			}
 		} else {
-			std::string message = "File " + filePath.string() + " does not exist.";
+			message = "File " + filePath.string() + " does not exist.";
 			Console::printWarning(message);
 
 			return {false, LogLevel::Warning, message};
 		}
 	} catch (const fs::filesystem_error& error) {
-		std::string message = "Error deleting app: " + error.code().message();
+		message = "Error deleting app: " + error.code().message();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};

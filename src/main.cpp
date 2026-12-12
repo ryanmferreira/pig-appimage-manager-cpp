@@ -13,10 +13,10 @@ using namespace Console;
 FileManagement fm;
 
 void checkDefaultFolder() {
-	if (!fs::exists(fm.folderPath)) {
+	if (!fs::exists(fm.outputDirectoryPath)) {
 		Console::println("> Default folder not detected. Creating a new one: ");
 
-		fm.createFolder(fm.folderPath);
+		fm.createFolder(fm.outputDirectoryPath);
 	}
 }
 

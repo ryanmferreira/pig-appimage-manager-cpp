@@ -67,7 +67,7 @@ void validateArguments(int argc, char* argv[]) {
 	} else if (command == "open") {
 		fm.openFile(targetPath);
 	} else if (command == "delete") {
-		fm.deleteFile(targetPath);
+		fm.destroyApp(targetPath);
 	} else if (command == "home") {
 		fm.createAppHomeFolder(targetPath);
 	}

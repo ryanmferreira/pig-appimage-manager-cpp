@@ -105,7 +105,7 @@ Gtk::Widget* MainWindow::loadApps() {
 void MainWindow::updateAppList() {
 	m_app_list->remove_all();
 
-	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
+	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.outputDirectoryPath);
 
 	std::string text = std::to_string(installedApps.size()) + " apps installed";
 
@@ -185,7 +185,7 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 						FileResult fileResult;
 
 						if (response == 1) {
-							fileResult = fm.deleteApp(filePath);
+							fileResult = fm.destroyApp(filePath);
 							updateAppList();
 						} else {
 							fileResult = {false, LogLevel::Info, "Deletion cancelled."};

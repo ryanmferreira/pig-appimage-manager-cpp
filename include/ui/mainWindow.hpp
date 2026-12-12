@@ -3,7 +3,6 @@
 #include "scanApps.hpp"
 
 #include <gtkmm.h>
-#include <gtkmm/widget.h>
 
 class MainWindow : public Gtk::Window {
   public:

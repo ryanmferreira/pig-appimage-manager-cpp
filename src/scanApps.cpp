@@ -48,7 +48,7 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 }
 
 void loadInstalledApps() {
-	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
+	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.outputDirectoryPath);
 
 	Console::println("\n> Installed AppImage apps:");
 
