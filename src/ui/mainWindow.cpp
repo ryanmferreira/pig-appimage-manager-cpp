@@ -3,7 +3,12 @@
 #include "fileManagement.hpp"
 #include "scanApps.hpp"
 
+#include <giomm/asyncresult.h>
+#include <glibmm/refptr.h>
+#include <gtkmm/alertdialog.h>
 #include <gtkmm/enums.h>
+#include <gtkmm/messagedialog.h>
+#include <gtkmm/object.h>
 #include <string>
 #include <vector>
 
@@ -13,7 +18,7 @@ MainWindow::MainWindow() {
 	set_title("PIG ~ AppImage Manager");
 	set_default_size(720, 480);
 
-	// ────────────── CSS ──────────────
+	// ----------- CSS -----------
 	auto css = Gtk::CssProvider::create();
 
 	css->load_from_data(R"(
@@ -25,7 +30,7 @@ MainWindow::MainWindow() {
 
 	m_stack.add(*loadApps(), "apps");
 
-	// ────────────── Layout ──────────────
+	// ----------- Layout -----------
 	auto* right = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
 
 	right->set_expand(true);
@@ -139,7 +144,6 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	auto* path_label = Gtk::make_managed<Gtk::Label>(appPath);
 
 	path_label->set_ellipsize(Pango::EllipsizeMode::START);
-	// path_label->set_max_width_chars(50);
 	path_label->set_xalign(0);
 	path_label->add_css_class("dim-label");
 
@@ -166,15 +170,42 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 			});
 		} else if (item == "Delete") {
 			button->signal_clicked().connect([this, appPath]() {
-				fs::path filePath = appPath;
-				fm.deleteApp(filePath);
+				auto confirmation = Gtk::AlertDialog::create("Are you sure you want to delete " + fs::path(appPath).filename().string() + "?");
+				confirmation->set_modal(true);
+				confirmation->set_buttons({"Cancel", "Delete"});
 
-				updateAppList();
+				confirmation->set_cancel_button(0);
+				confirmation->set_default_button(0);
+
+				confirmation->choose(*this, [this, appPath, confirmation](Glib::RefPtr<Gio::AsyncResult>& result) {
+					try {
+						int response = confirmation->choose_finish(result);
+
+						fs::path filePath = appPath;
+						FileResult fileResult;
+
+						if (response == 1) {
+							fileResult = fm.deleteApp(filePath);
+							updateAppList();
+						} else {
+							fileResult = {false, LogLevel::Info, "Deletion cancelled."};
+						}
+
+						auto dialog = Gtk::AlertDialog::create(fileResult.message);
+						dialog->set_modal(true);
+						dialog->show();
+					} catch (const Glib::Error& err) {
+					}
+				});
 			});
 		} else if (item == "Create .home folder") {
 			button->signal_clicked().connect([this, appPath]() {
 				fs::path filePath = appPath;
-				fm.createAppHomeFolder(filePath);
+				auto result = fm.createAppHomeFolder(filePath);
+
+				auto dialog = Gtk::AlertDialog::create(result.message);
+				dialog->set_modal(true);
+				dialog->show();
 			});
 		}
 	}
@@ -202,6 +233,17 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 void MainWindow::showAddDialog() {
 	auto dialog = Gtk::FileDialog::create();
 	dialog->set_title("Select an AppImage file to add");
+
+	auto filterAppImage = Gtk::FileFilter::create();
+	filterAppImage->set_name("AppImage files");
+
+	std::vector<std::string> patterns = {"*.AppImage", "*.appimage", "*.Appimage", "*.appImage"};
+
+	for (const auto& pattern : patterns) {
+		filterAppImage->add_pattern(pattern);
+	}
+
+	dialog->set_default_filter(filterAppImage);
 
 	dialog->open(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {

@@ -151,9 +151,12 @@ FileResult FileManagement::createAppHomeFolder(fs::path& filePath) {
 
 		std::string message = execResult.message;
 
-		if (fs::exists(appHomeFolder)) {
-			message = "Created .home folder for " + filePath.filename().string() + " at " + appHomeFolder.string();
+		if (!fs::exists(appHomeFolder)) {
+			message = "Created .home folder for " + filePath.filename().string();
 			Console::printSuccess(message);
+		} else {
+			message = "The .home folder for " + filePath.filename().string() + " already exists.";
+			Console::printWarning(message);
 		}
 
 		if (!execResult.ok) {
