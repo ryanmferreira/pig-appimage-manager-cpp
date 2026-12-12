@@ -6,8 +6,8 @@
 namespace fs = std::filesystem;
 
 struct AppImageApp {
-	std::string name;
-	fs::path binaryPath;
+	std::string appName;
+	fs::path appPath;
 };
 
 std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder);

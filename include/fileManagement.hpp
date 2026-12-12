@@ -19,4 +19,5 @@ class FileManagement {
 	void giveExecPermissions(fs::path& filePath);
 	void openFile(fs::path& filePath);
 	void deleteFile(fs::path& filePath);
+	void deleteApp(fs::path& filePath);
 };

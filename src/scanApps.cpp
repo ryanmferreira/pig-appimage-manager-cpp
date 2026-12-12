@@ -37,8 +37,8 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 
 			if (!expectedBinary.empty()) {
 				AppImageApp app;
-				app.name = appName;
-				app.binaryPath = expectedBinary;
+				app.appName = appName;
+				app.appPath = expectedBinary;
 				installedApps.push_back(app);
 			}
 		}
@@ -58,6 +58,6 @@ void loadInstalledApps() {
 	}
 
 	for (const auto& app : installedApps) {
-		Console::println(" - " + app.name + " (" + app.binaryPath.string() + ")");
+		Console::println(" - " + app.appName + " (" + app.appPath.string() + ")");
 	}
 }

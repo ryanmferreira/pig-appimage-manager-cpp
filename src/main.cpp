@@ -2,6 +2,7 @@
 
 #include "arguments.hpp"
 #include "fileManagement.hpp"
+#include "ui/mainWindow.hpp"
 #include "utils.hpp"
 
 #include <cctype>
@@ -19,21 +20,31 @@ void checkDefaultFolder() {
 	}
 }
 
+std::string greetings() {
+	std::string user = fm.user;
+
+	std::string name;
+
+	if (!user.empty()) {
+		user[0] = std::toupper(user[0]);
+		name = user;
+	} else {
+		name = "User";
+	}
+
+	return "> Hello, " + name + "!";
+}
+
 int main(int argc, char* argv[]) {
 	Console::println(greetings());
 
 	checkDefaultFolder();
 
-	validateArguments(argc, argv);
+	if (argc <= 1) {
+		return MainWindow::initializeWindow(argc, argv);
+	} else {
+		validateArguments(argc, argv);
+	}
 
 	return 0;
-}
-
-std::string greetings() {
-	std::string user = fm.user;
-
-	user[0] = std::toupper(user[0]);
-	std::string name = user;
-
-	return "> Hello, " + name + "!";
 }

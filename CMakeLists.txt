@@ -13,8 +13,14 @@ add_executable(pig
     src/fileManagement.cpp
     src/scanApps.cpp
     src/utils.cpp
+    src/ui/mainWindow.cpp
 )
 
 target_include_directories(pig PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
+
+target_link_libraries(pig PRIVATE PkgConfig::GTKMM)

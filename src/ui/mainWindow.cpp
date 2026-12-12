@@ -1,0 +1,212 @@
+#include "ui/mainWindow.hpp"
+
+#include "fileManagement.hpp"
+#include "scanApps.hpp"
+
+#include <string>
+#include <vector>
+
+extern FileManagement fm;
+
+MainWindow::MainWindow() {
+	set_title("PIG ~ AppImage Manager");
+	set_default_size(720, 480);
+
+	// ────────────── CSS ──────────────
+	auto css = Gtk::CssProvider::create();
+
+	css->load_from_data(R"(
+    window, stack { background-color: #222226; }
+    headerbar     { background-color: #222226; border: none; box-shadow: none; }
+	list, list row { border-radius: 12px; }
+	)");
+
+	Gtk::StyleContext::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
+
+	m_stack.add(*loadApps(), "apps");
+
+	// ────────────── Layout ──────────────
+	auto* right = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
+
+	right->set_expand(true);
+	right->append(m_stack);
+
+	auto* root = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL);
+	root->append(*right);
+
+	set_child(*root);
+}
+
+int MainWindow::initializeWindow(int argc, char* argv[]) {
+	auto app = Gtk::Application::create("com.ryanf.pig");
+
+	return app->make_window_and_run<MainWindow>(argc, argv);
+}
+
+Gtk::Widget* MainWindow::loadApps() {
+	auto* outer = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	outer->set_margin(28);
+
+	auto* btn_box = Gtk::make_managed<Gtk::Box>();
+	btn_box->set_orientation(Gtk::Orientation::HORIZONTAL);
+	btn_box->set_hexpand(true);
+	btn_box->set_spacing(16);
+
+	auto* add_btn = Gtk::make_managed<Gtk::Button>("Add");
+	add_btn->set_icon_name("list-add-symbolic");
+	add_btn->add_css_class("suggested-action");
+	add_btn->set_tooltip_text("Add an AppImage file to the default folder");
+
+	auto* refresh_btn = Gtk::make_managed<Gtk::Button>("Refresh");
+	refresh_btn->set_icon_name("view-refresh-symbolic");
+	refresh_btn->set_tooltip_text("Refresh the list of installed AppImages");
+
+	add_btn->signal_clicked().connect([this]() {
+		showAddDialog();
+	});
+
+	refresh_btn->signal_clicked().connect([this]() {
+		updateAppList();
+	});
+
+	m_app_list = Gtk::make_managed<Gtk::ListBox>();
+	m_app_list->set_expand(true);
+
+	updateAppList();
+
+	auto* title = Gtk::make_managed<Gtk::Label>("Applications");
+	title->add_css_class("title-1");
+	title->set_hexpand(true);
+	title->set_halign(Gtk::Align::START);
+
+	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
+
+	auto size = installedApps.size();
+
+	std::string text = std::to_string(size) + " apps installed";
+	auto* stats = Gtk::make_managed<Gtk::Label>(text);
+	stats->add_css_class("dim-label");
+	stats->set_halign(Gtk::Align::START);
+
+	btn_box->append(*title);
+	btn_box->append(*refresh_btn);
+	btn_box->append(*add_btn);
+
+	outer->append(*btn_box);
+
+	auto* scroll = Gtk::make_managed<Gtk::ScrolledWindow>();
+	scroll->set_child(*m_app_list);
+
+	outer->append(*stats);
+
+	outer->append(*scroll);
+
+	return outer;
+}
+
+void MainWindow::updateAppList() {
+	m_app_list->remove_all();
+
+	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.saveLocation);
+
+	for (const auto& app : installedApps) {
+		MainWindow::addAppRow(app.appName, app.appPath.string());
+	}
+}
+
+void MainWindow::addAppRow(const std::string& appName, const std::string& appPath) {
+	auto* row = Gtk::make_managed<Gtk::ListBoxRow>();
+
+	auto* hbox = Gtk::make_managed<Gtk::Box>();
+	hbox->set_orientation(Gtk::Orientation::HORIZONTAL);
+	hbox->set_spacing(16);
+	hbox->set_margin(16);
+
+	auto* vbox = Gtk::make_managed<Gtk::Box>();
+	vbox->set_orientation(Gtk::Orientation::VERTICAL);
+	vbox->set_halign(Gtk::Align::START);
+	vbox->set_spacing(16);
+
+	auto* ibox = Gtk::make_managed<Gtk::Box>();
+	ibox->set_orientation(Gtk::Orientation::HORIZONTAL);
+	ibox->set_hexpand(true);
+	ibox->set_spacing(16);
+
+	auto* icon = Gtk::make_managed<Gtk::Image>();
+	icon->set_from_icon_name("application-x-executable-symbolic");
+
+	auto* name_label = Gtk::make_managed<Gtk::Label>(appName);
+
+	auto* path_label = Gtk::make_managed<Gtk::Label>(appPath);
+
+	auto* more = Gtk::make_managed<Gtk::MenuButton>();
+	more->set_icon_name("view-more-symbolic");
+	more->add_css_class("flat");
+
+	auto* pop = Gtk::make_managed<Gtk::Popover>();
+	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
+
+	std::string options[] = {"Run", "Delete", "Create .home folder"};
+
+	for (auto item : options) {
+		auto* button = Gtk::make_managed<Gtk::Button>();
+		button->set_label(item);
+		button->set_hexpand(true);
+		button->add_css_class("flat");
+		popBox->append(*button);
+
+		if (item == "Run") {
+			button->signal_clicked().connect([this, appPath]() {
+				fs::path filePath = appPath;
+				fm.openFile(filePath);
+			});
+		} else if (item == "Delete") {
+			button->signal_clicked().connect([this, appPath]() {
+				fs::path filePath = appPath;
+				fm.deleteApp(filePath);
+
+				updateAppList();
+			});
+		} else if (item == "Create .home folder") {
+			button->signal_clicked().connect([this, appPath]() {
+				fs::path filePath = appPath;
+				fm.createAppHomeFolder(filePath);
+			});
+		}
+	}
+
+	pop->set_child(*popBox);
+	more->set_popover(*pop);
+
+	ibox->append(*icon);
+	ibox->append(*name_label);
+
+	vbox->append(*ibox);
+	vbox->append(*path_label);
+
+	hbox->append(*vbox);
+
+	hbox->append(*more);
+
+	row->set_child(*hbox);
+
+	m_app_list->append(*row);
+}
+
+void MainWindow::showAddDialog() {
+	auto dialog = Gtk::FileDialog::create();
+	dialog->set_title("Select an AppImage file to add");
+
+	dialog->open(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
+		try {
+			auto folder = dialog->open_finish(result);
+			fs::path sourcePath = folder->get_path();
+
+			fm.copyFile(sourcePath);
+
+			updateAppList();
+		} catch (const Gtk::DialogError& err) {
+		} catch (const Glib::Error& err) {
+		}
+	});
+}

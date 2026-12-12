@@ -30,11 +30,6 @@ void validateArguments(int argc, char* argv[]) {
 
 	bool isValidCommand = false;
 
-	if (argc < 2) {
-		Console::println("\n> No command provided. Use 'help' to see available commands.");
-		return;
-	}
-
 	for (const auto& cmd : validCommands) {
 		if (cmd == argv[1]) {
 			isValidCommand = true;
