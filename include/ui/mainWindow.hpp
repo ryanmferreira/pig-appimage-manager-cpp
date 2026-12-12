@@ -1,7 +1,5 @@
 #pragma once
 
-#include "scanApps.hpp"
-
 #include <gtkmm.h>
 
 class MainWindow : public Gtk::Window {
@@ -18,6 +16,4 @@ class MainWindow : public Gtk::Window {
 	void updateAppList();
 	void addAppRow(const std::string& appName, const std::string& appPath);
 	void showAddDialog();
-
-	std::vector<AppImageApp> getInstalledApps();
 };

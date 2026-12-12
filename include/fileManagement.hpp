@@ -37,7 +37,7 @@ class FileManagement {
 	FileResult createAppHomeFolder(fs::path& filePath);
 	FileResult removeAppHomeFolder(fs::path& filePath);
 
-	FileResult openFile(fs::path& filePath);
+	FileResult launchApp(fs::path& filePath);
 
 	FileResult deleteFileOrFolder(fs::path& filePath);
 	FileResult destroyApp(fs::path& filePath);

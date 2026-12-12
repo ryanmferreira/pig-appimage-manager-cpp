@@ -65,7 +65,7 @@ void validateArguments(int argc, char* argv[]) {
 		Console::println("\n> Adding file to apps folder...");
 		fm.copyFile(targetPath);
 	} else if (command == "open") {
-		fm.openFile(targetPath);
+		fm.launchApp(targetPath);
 	} else if (command == "delete") {
 		fm.destroyApp(targetPath);
 	} else if (command == "home") {

@@ -29,7 +29,11 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 			fs::path expectedBinary;
 
 			for (const auto& file : fs::directory_iterator(subFolder)) {
-				if (file.path().extension() == ".appimage" || file.path().extension() == ".AppImage" || file.path().extension() == ".APPIMAGE") {
+				auto extension = file.path().extension();
+
+				auto toLower = Utils::toLower(extension.string());
+
+				if (toLower == ".appimage") {
 					expectedBinary = file.path();
 					break;
 				}

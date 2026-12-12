@@ -3,6 +3,7 @@
 #include "utils.hpp"
 
 #include <filesystem>
+#include <giomm/init.h>
 #include <giomm/subprocess.h>
 
 using namespace Console;
@@ -75,7 +76,14 @@ FileResult FileManagement::copyFile(fs::path& sourcePath) {
 	fs::path destinationPath = appFolder / fileName;
 
 	try {
-		bool copied = fs::copy_file(sourcePath, destinationPath);
+		bool copied;
+
+		if (fs::exists(destinationPath)) {
+			message = "File " + fileName.string() + " already exists in " + outputDirectoryPath.string() + ". Replacing it.";
+			Console::printWarning(message);
+		}
+
+		copied = fs::copy_file(sourcePath, destinationPath, fs::copy_options::overwrite_existing);
 
 		if (copied) {
 			message = "Copied file " + destinationPath.filename().string() + " to " + destinationPath.string();
@@ -128,7 +136,7 @@ FileResult FileManagement::giveExecPermissions(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::openFile(fs::path& filePath) {
+FileResult FileManagement::launchApp(fs::path& filePath) {
 	Console::printInfo("Attempting to open file " + filePath.filename().string() + "!");
 	std::string message;
 
@@ -155,20 +163,20 @@ FileResult FileManagement::createAppHomeFolder(fs::path& filePath) {
 
 	try {
 		fs::path appHomeFolder = filePath.string() + ".home";
-		auto execResult = createFolder(appHomeFolder);
-
-		message = execResult.message;
 
 		if (!fs::exists(appHomeFolder)) {
+			auto execResult = createFolder(appHomeFolder);
+			message = execResult.message;
+
+			if (!execResult.ok) {
+				return {false, LogLevel::Warning, message};
+			}
+
 			message = "Created .home folder for " + filePath.filename().string();
 			Console::printSuccess(message);
 		} else {
 			message = "The .home folder for " + filePath.filename().string() + " already exists.";
 			Console::printWarning(message);
-		}
-
-		if (!execResult.ok) {
-			return {false, LogLevel::Warning, message};
 		}
 
 		return {true, LogLevel::Success, message};
@@ -203,7 +211,7 @@ FileResult FileManagement::removeAppHomeFolder(fs::path& filePath) {
 
 		return {false, LogLevel::Error, message};
 	}
-	
+
 	return {};
 }
 

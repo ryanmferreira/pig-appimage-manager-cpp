@@ -11,3 +11,7 @@ void printError(const std::string& message);
 void printSuccess(const std::string& message);
 void printWarning(const std::string& message);
 } // namespace Console
+
+namespace Utils {
+std::string toLower(std::string string);
+} // namespace Utils

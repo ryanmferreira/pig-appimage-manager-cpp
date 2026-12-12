@@ -9,6 +9,7 @@
 #include <gtkmm/enums.h>
 #include <gtkmm/messagedialog.h>
 #include <gtkmm/object.h>
+#include <gtkmm/styleprovider.h>
 #include <string>
 #include <vector>
 
@@ -26,7 +27,7 @@ MainWindow::MainWindow() {
 	list, row { border-radius: 12px; }
 	)");
 
-	Gtk::StyleContext::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
+	Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
 
 	m_stack.add(*loadApps(), "apps");
 
@@ -57,12 +58,12 @@ Gtk::Widget* MainWindow::loadApps() {
 	btn_box->set_hexpand(true);
 	btn_box->set_spacing(16);
 
-	auto* add_btn = Gtk::make_managed<Gtk::Button>("Add");
+	auto* add_btn = Gtk::make_managed<Gtk::Button>();
 	add_btn->set_icon_name("list-add-symbolic");
 	add_btn->add_css_class("suggested-action");
 	add_btn->set_tooltip_text("Add an AppImage file to the default folder");
 
-	auto* refresh_btn = Gtk::make_managed<Gtk::Button>("Refresh");
+	auto* refresh_btn = Gtk::make_managed<Gtk::Button>();
 	refresh_btn->set_icon_name("view-refresh-symbolic");
 	refresh_btn->set_tooltip_text("Refresh the list of installed AppImages");
 
@@ -94,6 +95,7 @@ Gtk::Widget* MainWindow::loadApps() {
 
 	auto* scroll = Gtk::make_managed<Gtk::ScrolledWindow>();
 	scroll->set_child(*m_app_list);
+	scroll->set_expand(true);
 
 	outer->append(*stats);
 
@@ -127,13 +129,13 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	hbox->set_margin(16);
 
 	auto* vbox = Gtk::make_managed<Gtk::Box>();
+	vbox->set_hexpand(true);
 	vbox->set_orientation(Gtk::Orientation::VERTICAL);
 	vbox->set_halign(Gtk::Align::START);
 	vbox->set_spacing(16);
 
 	auto* ibox = Gtk::make_managed<Gtk::Box>();
 	ibox->set_orientation(Gtk::Orientation::HORIZONTAL);
-	ibox->set_hexpand(true);
 	ibox->set_spacing(16);
 
 	auto* icon = Gtk::make_managed<Gtk::Image>();
@@ -150,6 +152,8 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	auto* more = Gtk::make_managed<Gtk::MenuButton>();
 	more->set_icon_name("view-more-symbolic");
 	more->add_css_class("flat");
+	more->set_tooltip_text("More options for " + appName);
+	more->set_halign(Gtk::Align::END);
 
 	auto* pop = Gtk::make_managed<Gtk::Popover>();
 	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
@@ -164,9 +168,9 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 		popBox->append(*button);
 
 		if (item == "Run") {
-			button->signal_clicked().connect([this, appPath]() {
+			button->signal_clicked().connect([appPath]() {
 				fs::path filePath = appPath;
-				fm.openFile(filePath);
+				fm.launchApp(filePath);
 			});
 		} else if (item == "Delete") {
 			button->signal_clicked().connect([this, appPath]() {
@@ -187,19 +191,19 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 						if (response == 1) {
 							fileResult = fm.destroyApp(filePath);
 							updateAppList();
+
+							auto dialog = Gtk::AlertDialog::create(fileResult.message);
+							dialog->set_modal(true);
+							dialog->show();
 						} else {
 							fileResult = {false, LogLevel::Info, "Deletion cancelled."};
 						}
-
-						auto dialog = Gtk::AlertDialog::create(fileResult.message);
-						dialog->set_modal(true);
-						dialog->show();
 					} catch (const Glib::Error& err) {
 					}
 				});
 			});
 		} else if (item == "Create .home folder") {
-			button->signal_clicked().connect([this, appPath]() {
+			button->signal_clicked().connect([appPath]() {
 				fs::path filePath = appPath;
 				auto result = fm.createAppHomeFolder(filePath);
 
@@ -237,7 +241,7 @@ void MainWindow::showAddDialog() {
 	auto filterAppImage = Gtk::FileFilter::create();
 	filterAppImage->set_name("AppImage files");
 
-	std::vector<std::string> patterns = {"*.AppImage", "*.appimage", "*.Appimage", "*.appImage"};
+	std::vector<std::string> patterns = {"*.AppImage", "*.appimage", "*.Appimage", "*.appImage", "*.APPIMAGE"};
 
 	for (const auto& pattern : patterns) {
 		filterAppImage->add_pattern(pattern);
@@ -250,9 +254,11 @@ void MainWindow::showAddDialog() {
 			auto folder = dialog->open_finish(result);
 			fs::path sourcePath = folder->get_path();
 
-			fm.copyFile(sourcePath);
+			auto fileResult = fm.copyFile(sourcePath);
 
-			updateAppList();
+			if (fileResult.ok) {
+				updateAppList();
+			}
 		} catch (const Gtk::DialogError& err) {
 		} catch (const Glib::Error& err) {
 		}
