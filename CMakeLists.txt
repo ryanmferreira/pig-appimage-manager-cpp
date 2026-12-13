@@ -39,3 +39,7 @@ include(GNUInstallDirs)
 install(TARGETS pig
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+install(FILES data/pig-appimage-manager.desktop
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
+)
