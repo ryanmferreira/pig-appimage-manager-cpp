@@ -33,3 +33,9 @@ target_compile_options(pig PRIVATE
     -Wconversion
     -Wsign-conversion
 )
+
+include(GNUInstallDirs)
+
+install(TARGETS pig
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
