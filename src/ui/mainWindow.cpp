@@ -20,12 +20,47 @@ MainWindow::MainWindow() {
 	set_title("PIG ~ AppImage Manager");
 	set_default_size(720, 480);
 
+	auto* header = Gtk::make_managed<Gtk::HeaderBar>();
+
+	auto* search = Gtk::make_managed<Gtk::SearchEntry>();
+	search->set_placeholder_text("Search applications...");
+	search->set_size_request(360, -1);
+
+	header->set_title_widget(*search);
+	set_titlebar(*header);
+
+	auto* menuBtn = Gtk::make_managed<Gtk::MenuButton>();
+	menuBtn->set_icon_name("open-menu-symbolic");
+
+	auto* pop = Gtk::make_managed<Gtk::Popover>();
+	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
+
+	auto* aboutBtn = Gtk::make_managed<Gtk::Button>("About");
+	aboutBtn->add_css_class("flat");
+
+	aboutBtn->signal_clicked().connect([pop]() {
+		pop->popdown();
+	});
+
+	popBox->append(*aboutBtn);
+	pop->set_child(*popBox);
+
+	menuBtn->set_popover(*pop);
+
+	header->pack_end(*menuBtn);
+
 	// ----------- CSS -----------
 	auto css = Gtk::CssProvider::create();
 
 	css->load_from_data(R"(
     headerbar     { background-color: #222226; border: none; box-shadow: none; }
-	list, row { border-radius: 12px; }
+	list, row, scroll { border-radius: 12px; }
+
+	.app-card viewport,
+	.app-card list,
+	.app-card row {
+		border-radius: 12px;
+	}
 	)");
 
 	Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
@@ -77,11 +112,10 @@ Gtk::Widget* MainWindow::loadApps() {
 	});
 
 	m_app_list = Gtk::make_managed<Gtk::ListBox>();
+	m_app_list->add_css_class("app-list");
 	m_app_list->set_expand(true);
 
 	stats = Gtk::make_managed<Gtk::Label>();
-
-	updateAppList();
 
 	auto* title = Gtk::make_managed<Gtk::Label>("Applications");
 	title->add_css_class("title-1");
@@ -92,15 +126,16 @@ Gtk::Widget* MainWindow::loadApps() {
 	btn_box->append(*refresh_btn);
 	btn_box->append(*add_btn);
 
-	outer->append(*btn_box);
-
 	auto* scroll = Gtk::make_managed<Gtk::ScrolledWindow>();
 	scroll->set_child(*m_app_list);
+	scroll->add_css_class("app-card");
 	scroll->set_expand(true);
 
+	outer->append(*btn_box);
 	outer->append(*stats);
-
 	outer->append(*scroll);
+
+	updateAppList();
 
 	return outer;
 }
@@ -152,7 +187,7 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 	icon->set_from_icon_name("application-x-executable-symbolic");
 
 	auto* name_label = Gtk::make_managed<Gtk::Label>(app.appName);
-	
+
 	auto* path_label = Gtk::make_managed<Gtk::Label>(app.appPath.string());
 
 	path_label->set_ellipsize(Pango::EllipsizeMode::START);
@@ -298,11 +333,11 @@ void MainWindow::confirmUninstall(const fs::path& appPath) {
 
 			fs::path filePath = appPath;
 
-			FileResult r = fm.destroyApp(filePath);
+			FileResult fileResult = fm.destroyApp(filePath);
 
 			updateAppList();
 
-			showMessage(r.message);
+			showMessage(fileResult.message);
 		} catch (const Glib::Error&) {
 			// TODO: User closed the dialog or an error occurred
 		}
