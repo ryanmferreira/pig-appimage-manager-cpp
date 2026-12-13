@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PIG AppImage Manager
+Comment=Manage your AppImages with ease
+Exec=pig
+Icon=pig-appimage-manager
+Terminal=false
+Categories=Utility;System;
+StartupWMClass=pig
