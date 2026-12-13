@@ -9,10 +9,11 @@
 
 namespace {
 Gtk::Button* makeMenuButton() {
-	auto* b = Gtk::make_managed<Gtk::Button>();
-	b->set_hexpand(true);
-	b->add_css_class("flat");
-	return b;
+	auto* button = Gtk::make_managed<Gtk::Button>();
+	button->set_hexpand(true);
+	button->add_css_class("flat");
+
+	return button;
 }
 } // namespace
 
@@ -38,7 +39,8 @@ MainWindow::MainWindow() {
 	auto* aboutBtn = Gtk::make_managed<Gtk::Button>("About");
 	aboutBtn->add_css_class("flat");
 
-	aboutBtn->signal_clicked().connect([pop]() {
+	aboutBtn->signal_clicked().connect([this, pop]() {
+		showAboutDialog();
 		pop->popdown();
 	});
 
@@ -310,7 +312,7 @@ void MainWindow::showAddDialog() {
 }
 
 void MainWindow::toggleSandboxFolder(const fs::path& appPath, const std::string& kind) {
-	bool exists = fm.searchAppSandboxFolder(appPath, kind).ok;
+	bool exists = fm.checkAppSandboxFolderExists(appPath, kind).ok;
 	FileResult result = exists ? fm.removeAppSandboxFolder(appPath, kind) : fm.createAppSandboxFolder(appPath, kind);
 
 	showMessage(result.message);
@@ -349,4 +351,23 @@ void MainWindow::showMessage(const std::string& text) {
 
 	dialog->set_modal(true);
 	dialog->show(*this);
+}
+
+void MainWindow::showAboutDialog() {
+	auto* about = new Gtk::AboutDialog();
+	about->set_modal(true);
+	about->set_hide_on_close(false);
+
+	about->set_program_name("PIG ~ Portable Image Gear");
+	about->set_version("0.0.1");
+	about->set_comments("A simple AppImage manager for Linux.");
+	about->set_logo_icon_name("application-x-executable");
+	about->set_authors({"Ryan Ferreira"});
+	about->set_website("https://github.com/ryanmferreira/pig-appimage-manager-cpp");
+	about->set_website_label("GitHub");
+	about->set_license_type(Gtk::License::LGPL_3_0);
+
+	about->signal_close_request().connect([about]() { delete about; return true; }, false);
+
+	about->present();
 }

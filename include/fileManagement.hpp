@@ -36,7 +36,7 @@ class FileManagement {
 
 	FileResult createAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
 	FileResult removeAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
-	FileResult searchAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
+	FileResult checkAppSandboxFolderExists(const fs::path& filePath, const std::string& folderName);
 
 	FileResult launchApp(const fs::path& filePath);
 

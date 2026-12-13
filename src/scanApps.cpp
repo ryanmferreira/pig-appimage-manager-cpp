@@ -42,8 +42,8 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 				AppImageApp app;
 				app.appName = appName;
 				app.appPath = expectedBinary;
-				app.hasConfigFolder = fm.searchAppSandboxFolder(expectedBinary, "config").ok;
-				app.hasHomeFolder = fm.searchAppSandboxFolder(expectedBinary, "home").ok;
+				app.hasConfigFolder = fm.checkAppSandboxFolderExists(expectedBinary, "config").ok;
+				app.hasHomeFolder = fm.checkAppSandboxFolderExists(expectedBinary, "home").ok;
 
 				installedApps.push_back(app);
 			}

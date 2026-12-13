@@ -208,8 +208,7 @@ FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, cons
 
 	return {};
 }
-FileResult FileManagement::searchAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
-	Console::printInfo("Searching for ." + folderName + " folder for " + filePath.filename().string());
+FileResult FileManagement::checkAppSandboxFolderExists(const fs::path& filePath, const std::string& folderName) {
 	std::string message;
 
 	try {
@@ -217,18 +216,15 @@ FileResult FileManagement::searchAppSandboxFolder(const fs::path& filePath, cons
 
 		if (fs::exists(appHomeFolder)) {
 			message = "Found ." + folderName + " folder for " + filePath.filename().string();
-			Console::printSuccess(message);
 
 			return {true, LogLevel::Success, message};
 		} else {
 			message = "The ." + folderName + " folder for " + filePath.filename().string() + " does not exist.";
-			Console::printWarning(message);
 
 			return {false, LogLevel::Warning, message};
 		}
 	} catch (const fs::filesystem_error& error) {
 		message = "Error searching for ." + folderName + " folder: " + error.code().message();
-		Console::printError(message);
 
 		return {false, LogLevel::Error, message};
 	}

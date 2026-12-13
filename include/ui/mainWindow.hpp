@@ -21,6 +21,7 @@ class MainWindow : public Gtk::Window {
 	void addAppRow(const AppImageApp& app);
 	void updateAppList();
 
+	void showAboutDialog();
 	void showAddDialog();
 	void confirmUninstall(const fs::path& appPath);
 	void showMessage(const std::string& text);
