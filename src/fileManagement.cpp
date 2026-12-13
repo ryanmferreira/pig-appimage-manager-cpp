@@ -33,7 +33,7 @@ void showPermissions(std::filesystem::perms permission) {
 	Console::println("");
 }
 
-FileResult FileManagement::createFolder(fs::path& filePath) {
+FileResult FileManagement::createFolder(const fs::path& filePath) {
 	std::string message;
 
 	try {
@@ -62,7 +62,7 @@ FileResult FileManagement::createFolder(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::copyFile(fs::path& sourcePath) {
+FileResult FileManagement::copyFile(const fs::path& sourcePath) {
 	std::string message;
 
 	fs::path fileFolderName = sourcePath.stem();
@@ -108,7 +108,7 @@ FileResult FileManagement::copyFile(fs::path& sourcePath) {
 	return {};
 }
 
-FileResult FileManagement::giveExecPermissions(fs::path& filePath) {
+FileResult FileManagement::giveExecPermissions(const fs::path& filePath) {
 	std::string message;
 
 	try {
@@ -130,7 +130,7 @@ FileResult FileManagement::giveExecPermissions(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::launchApp(fs::path& filePath) {
+FileResult FileManagement::launchApp(const fs::path& filePath) {
 	Console::printInfo("Attempting to open file " + filePath.filename().string() + "!");
 	std::string message;
 
@@ -152,7 +152,7 @@ FileResult FileManagement::launchApp(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::createAppSandboxFolder(fs::path& filePath, std::string folderName) {
+FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
 	Console::printInfo("Creating ." + folderName + " folder for " + filePath.filename().string());
 	std::string message;
 
@@ -184,8 +184,7 @@ FileResult FileManagement::createAppSandboxFolder(fs::path& filePath, std::strin
 
 	return {};
 }
-
-FileResult FileManagement::removeAppSandboxFolder(fs::path& filePath, std::string folderName) {
+FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
 	Console::printInfo("Removing ." + folderName + " folder for " + filePath.filename().string());
 	std::string message;
 
@@ -209,8 +208,34 @@ FileResult FileManagement::removeAppSandboxFolder(fs::path& filePath, std::strin
 
 	return {};
 }
+FileResult FileManagement::searchAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
+	Console::printInfo("Searching for ." + folderName + " folder for " + filePath.filename().string());
+	std::string message;
 
-FileResult FileManagement::deleteFileOrFolder(fs::path& filePath) {
+	try {
+		fs::path appHomeFolder = filePath.string() + "." + folderName;
+
+		if (fs::exists(appHomeFolder)) {
+			message = "Found ." + folderName + " folder for " + filePath.filename().string();
+			Console::printSuccess(message);
+
+			return {true, LogLevel::Success, message};
+		} else {
+			message = "The ." + folderName + " folder for " + filePath.filename().string() + " does not exist.";
+			Console::printWarning(message);
+
+			return {false, LogLevel::Warning, message};
+		}
+	} catch (const fs::filesystem_error& error) {
+		message = "Error searching for ." + folderName + " folder: " + error.code().message();
+		Console::printError(message);
+
+		return {false, LogLevel::Error, message};
+	}
+
+	return {};
+}
+FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
 	std::string message;
 
 	try {
@@ -239,7 +264,7 @@ FileResult FileManagement::deleteFileOrFolder(fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::destroyApp(fs::path& filePath) {
+FileResult FileManagement::destroyApp(const fs::path& filePath) {
 	std::string message;
 
 	fs::path appFolder = filePath.parent_path();

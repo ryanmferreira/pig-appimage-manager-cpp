@@ -1,19 +1,20 @@
 #include "ui/mainWindow.hpp"
 
-#include "fileManagement.hpp"
 #include "scanApps.hpp"
 
 #include <giomm/asyncresult.h>
 #include <glibmm/refptr.h>
-#include <gtkmm/alertdialog.h>
-#include <gtkmm/enums.h>
-#include <gtkmm/messagedialog.h>
-#include <gtkmm/object.h>
-#include <gtkmm/styleprovider.h>
 #include <string>
 #include <vector>
 
-extern FileManagement fm;
+namespace {
+Gtk::Button* makeMenuButton() {
+	auto* b = Gtk::make_managed<Gtk::Button>();
+	b->set_hexpand(true);
+	b->add_css_class("flat");
+	return b;
+}
+} // namespace
 
 MainWindow::MainWindow() {
 	set_title("PIG ~ AppImage Manager");
@@ -116,11 +117,18 @@ void MainWindow::updateAppList() {
 	stats->set_halign(Gtk::Align::START);
 
 	for (const AppImageApp& app : installedApps) {
-		MainWindow::addAppRow(app.appName, app.appPath.string());
+		addAppRow(app);
 	}
 }
 
-void MainWindow::addAppRow(const std::string& appName, const std::string& appPath) {
+void MainWindow::addAppRow(const AppImageApp& app) {
+	/* Expected layout:
+	  +------------------------------------------------------+
+	  | [icon] App Name                                 < :  |
+	  | /path/to/app                                         |
+	  +------------------------------------------------------+
+	*/
+
 	auto* row = Gtk::make_managed<Gtk::ListBoxRow>();
 
 	auto* hbox = Gtk::make_managed<Gtk::Box>();
@@ -128,12 +136,14 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	hbox->set_spacing(16);
 	hbox->set_margin(16);
 
+	// Create a vertical box to hold the app and path labels
 	auto* vbox = Gtk::make_managed<Gtk::Box>();
 	vbox->set_hexpand(true);
 	vbox->set_orientation(Gtk::Orientation::VERTICAL);
 	vbox->set_halign(Gtk::Align::START);
 	vbox->set_spacing(16);
 
+	// Create a horizontal box to hold the icon and app name
 	auto* ibox = Gtk::make_managed<Gtk::Box>();
 	ibox->set_orientation(Gtk::Orientation::HORIZONTAL);
 	ibox->set_spacing(16);
@@ -141,96 +151,75 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	auto* icon = Gtk::make_managed<Gtk::Image>();
 	icon->set_from_icon_name("application-x-executable-symbolic");
 
-	auto* name_label = Gtk::make_managed<Gtk::Label>(appName);
-
-	auto* path_label = Gtk::make_managed<Gtk::Label>(appPath);
+	auto* name_label = Gtk::make_managed<Gtk::Label>(app.appName);
+	
+	auto* path_label = Gtk::make_managed<Gtk::Label>(app.appPath.string());
 
 	path_label->set_ellipsize(Pango::EllipsizeMode::START);
 	path_label->set_xalign(0);
 	path_label->add_css_class("dim-label");
 
+	// Create a "launch" button for the app
+
 	auto* launch = Gtk::make_managed<Gtk::Button>();
-	launch->set_icon_name("play-symbolic");
+	launch->set_icon_name("media-playback-start-symbolic");
 	launch->add_css_class("flat");
-	launch->set_tooltip_text("Launch " + appName);
+	launch->set_tooltip_text("Launch " + app.appName);
 	launch->set_halign(Gtk::Align::END);
 
-	launch->signal_clicked().connect([appPath]() {
-		fs::path filePath = appPath;
+	launch->signal_clicked().connect([app]() {
+		fs::path filePath = app.appPath;
 		fm.launchApp(filePath);
 	});
+
+	// Create a "more" button with a popover menu for additional actions
 
 	auto* more = Gtk::make_managed<Gtk::MenuButton>();
 	more->set_icon_name("view-more-symbolic");
 	more->add_css_class("flat");
-	more->set_tooltip_text("More options for " + appName);
+	more->set_tooltip_text("More options for " + app.appName);
 	more->set_halign(Gtk::Align::END);
+
+	// Create a popover menu for the "more" button
 
 	auto* pop = Gtk::make_managed<Gtk::Popover>();
 	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
 
-	std::string options[] = {"Uninstall", "Create .home folder", "Create .config folder"};
+	auto* uninstallBtn = makeMenuButton();
+	uninstallBtn->set_label("Uninstall");
 
-	for (std::string item : options) {
-		auto* button = Gtk::make_managed<Gtk::Button>();
-		button->set_label(item);
-		button->set_hexpand(true);
-		button->add_css_class("flat");
-		popBox->append(*button);
+	auto* homeBtn = makeMenuButton();
+	homeBtn->set_label(app.hasHomeFolder ? "Delete .home folder" : "Create .home folder");
 
-		if (item == "Uninstall") {
-			button->signal_clicked().connect([this, appPath]() {
-				auto confirmation = Gtk::AlertDialog::create("Are you sure you want to uninstall " + fs::path(appPath).filename().string() + "?");
-				confirmation->set_modal(true);
-				confirmation->set_buttons({"Cancel", "Uninstall"});
+	auto* configBtn = makeMenuButton();
+	configBtn->set_label(app.hasConfigFolder ? "Delete .config folder" : "Create .config folder");
 
-				confirmation->set_cancel_button(0);
-				confirmation->set_default_button(0);
+	uninstallBtn->signal_clicked().connect([this, pop, app]() {
+		fs::path filePath = app.appPath;
+		pop->popdown();
+		confirmUninstall(filePath);
+	});
 
-				confirmation->choose(*this, [this, appPath, confirmation](Glib::RefPtr<Gio::AsyncResult>& result) {
-					try {
-						int response = confirmation->choose_finish(result);
+	homeBtn->signal_clicked().connect([this, pop, app]() {
+		fs::path filePath = app.appPath;
+		pop->popdown();
+		toggleSandboxFolder(filePath, "home");
+	});
 
-						fs::path filePath = appPath;
-						FileResult fileResult;
+	configBtn->signal_clicked().connect([this, pop, app]() {
+		fs::path filePath = app.appPath;
+		pop->popdown();
+		toggleSandboxFolder(filePath, "config");
+	});
 
-						if (response == 1) {
-							fileResult = fm.destroyApp(filePath);
-							updateAppList();
-
-							auto dialog = Gtk::AlertDialog::create(fileResult.message);
-							dialog->set_modal(true);
-							dialog->show();
-						} else {
-							fileResult = {false, LogLevel::Info, "Uninstall cancelled."};
-						}
-					} catch (const Glib::Error& err) {
-					}
-				});
-			});
-		} else if (item == "Create .home folder") {
-			button->signal_clicked().connect([appPath]() {
-				fs::path filePath = appPath;
-				FileResult result = fm.createAppSandboxFolder(filePath, "home");
-
-				auto dialog = Gtk::AlertDialog::create(result.message);
-				dialog->set_modal(true);
-				dialog->show();
-			});
-		} else if (item == "Create .config folder") {
-			button->signal_clicked().connect([appPath]() {
-				fs::path filePath = appPath;
-				FileResult result = fm.createAppSandboxFolder(filePath, "config");
-
-				auto dialog = Gtk::AlertDialog::create(result.message);
-				dialog->set_modal(true);
-				dialog->show();
-			});
-		}
-	}
+	popBox->append(*uninstallBtn);
+	popBox->append(*homeBtn);
+	popBox->append(*configBtn);
 
 	pop->set_child(*popBox);
 	more->set_popover(*pop);
+
+	// Add widgets to the row
 
 	ibox->append(*icon);
 	ibox->append(*name_label);
@@ -238,10 +227,9 @@ void MainWindow::addAppRow(const std::string& appName, const std::string& appPat
 	vbox->append(*ibox);
 	vbox->append(*path_label);
 
-	vbox->set_tooltip_text(appPath);
+	vbox->set_tooltip_text(app.appPath.string());
 
 	hbox->append(*vbox);
-
 	hbox->append(*launch);
 	hbox->append(*more);
 
@@ -284,4 +272,46 @@ void MainWindow::showAddDialog() {
 			// TODO: Handle Glib error
 		}
 	});
+}
+
+void MainWindow::toggleSandboxFolder(const fs::path& appPath, const std::string& kind) {
+	bool exists = fm.searchAppSandboxFolder(appPath, kind).ok;
+	FileResult result = exists ? fm.removeAppSandboxFolder(appPath, kind) : fm.createAppSandboxFolder(appPath, kind);
+
+	showMessage(result.message);
+
+	updateAppList();
+}
+
+void MainWindow::confirmUninstall(const fs::path& appPath) {
+	auto dialog = Gtk::AlertDialog::create("Are you sure you want to uninstall " + appPath.filename().string() + "?");
+	dialog->set_modal(true);
+	dialog->set_buttons({"Cancel", "Uninstall"});
+	dialog->set_cancel_button(0);
+	dialog->set_default_button(0);
+
+	dialog->choose(*this, [this, dialog, appPath](Glib::RefPtr<Gio::AsyncResult>& result) {
+		try {
+			if (dialog->choose_finish(result) != 1) {
+				return;
+			}
+
+			fs::path filePath = appPath;
+
+			FileResult r = fm.destroyApp(filePath);
+
+			updateAppList();
+
+			showMessage(r.message);
+		} catch (const Glib::Error&) {
+			// TODO: User closed the dialog or an error occurred
+		}
+	});
+}
+
+void MainWindow::showMessage(const std::string& text) {
+	auto dialog = Gtk::AlertDialog::create(text);
+
+	dialog->set_modal(true);
+	dialog->show(*this);
 }

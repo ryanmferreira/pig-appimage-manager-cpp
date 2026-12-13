@@ -29,16 +29,17 @@ class FileManagement {
 
 	fs::path outputDirectoryPath = saveLocation;
 
-	FileResult createFolder(fs::path& filePath);
+	FileResult createFolder(const fs::path& filePath);
 
-	FileResult copyFile(fs::path& sourcePath);
-	FileResult giveExecPermissions(fs::path& filePath);
+	FileResult copyFile(const fs::path& sourcePath);
+	FileResult giveExecPermissions(const fs::path& filePath);
 
-	FileResult createAppSandboxFolder(fs::path& filePath, std::string folderName);
-	FileResult removeAppSandboxFolder(fs::path& filePath, std::string folderName);
+	FileResult createAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
+	FileResult removeAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
+	FileResult searchAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
 
-	FileResult launchApp(fs::path& filePath);
+	FileResult launchApp(const fs::path& filePath);
 
-	FileResult deleteFileOrFolder(fs::path& filePath);
-	FileResult destroyApp(fs::path& filePath);
+	FileResult deleteFileOrFolder(const fs::path& filePath);
+	FileResult destroyApp(const fs::path& filePath);
 };
