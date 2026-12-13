@@ -14,4 +14,5 @@ void printWarning(const std::string& message);
 
 namespace Utils {
 std::string toLower(std::string string);
+std::string greetings();
 } // namespace Utils

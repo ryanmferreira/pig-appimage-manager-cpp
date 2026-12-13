@@ -12,8 +12,9 @@ class MainWindow : public Gtk::Window {
 	MainWindow();
 
 	Gtk::Widget* loadApps();
-	Gtk::Stack m_stack;
-	Gtk::ListBox* m_app_list = nullptr;
+	Gtk::Stack stack;
+	Gtk::ListBox sidebar;
+	Gtk::ListBox* appList = nullptr;
 	Gtk::Label* stats = nullptr;
 
 	static int initializeWindow(int argc, char* argv[]);

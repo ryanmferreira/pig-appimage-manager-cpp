@@ -1,34 +1,38 @@
 #include "utils.hpp"
 
-#include <iostream>
+#include "fileManagement.hpp"
+
+#include <print>
+
+FileManagement fm;
 
 namespace Console {
 void clear() {
-	std::cout << "\033[2J\033[H" << std::flush;
+	std::print("\033[2J\033[H");
 }
 
 void print(const std::string& message) {
-	std::cout << message;
+	std::print("{}", message);
 }
 
 void println(const std::string& message) {
-	std::cout << message << "\n";
+	std::println("{}", message);
 }
 
 void printError(const std::string& message) {
-	std::cerr << "\033[1;31m" << "> ERROR: " << message << "\033[0m" << "\n";
+	std::print(stderr, "\033[1;31m> ERROR: {}\033[0m\n", message);
 }
 
 void printWarning(const std::string& message) {
-	std::cout << "\033[1;33m" << "> WARNING: " << message << "\033[0m" << "\n";
+	std::print("\033[1;33m> WARNING: {}\033[0m\n", message);
 }
 
 void printSuccess(const std::string& message) {
-	std::cout << "\033[1;32m" << "> SUCCESS: " << message << "\033[0m" << "\n";
+	std::print("\033[1;32m> SUCCESS: {}\033[0m\n", message);
 }
 
 void printInfo(const std::string& message) {
-	std::cout << "\033[1;34m" << "> INFO: " << message << "\033[0m" << "\n";
+	std::print("\033[1;34m> INFO: {}\033[0m\n", message);
 }
 
 } // namespace Console
@@ -42,6 +46,21 @@ std::string toLower(std::string string) {
 	}
 
 	return toLower;
+}
+
+std::string greetings() {
+	std::string user = fm.user;
+
+	std::string name;
+
+	if (!user.empty()) {
+		user[0] = static_cast<char>(std::toupper(user[0]));
+		name = user;
+	} else {
+		name = "User";
+	}
+
+	return "Hello, " + name + "!";
 }
 
 } // namespace Utils
