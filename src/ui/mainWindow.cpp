@@ -5,6 +5,7 @@
 
 #include <giomm/asyncresult.h>
 #include <glibmm/refptr.h>
+#include <gtkmm/separator.h>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,14 @@ Gtk::Button* makeMenuButton() {
 	button->add_css_class("flat");
 
 	return button;
+}
+
+Gtk::Separator* makeSeparator() {
+	auto* separator = Gtk::make_managed<Gtk::Separator>(Gtk::Orientation::HORIZONTAL);
+	separator->set_margin_top(4);
+	separator->set_margin_bottom(4);
+
+	return separator;
 }
 } // namespace
 
@@ -120,6 +129,7 @@ MainWindow::MainWindow() {
 
 	brand->append(*appTitle);
 	brand->append(*appSubtitle);
+	brand->append(*makeSeparator());
 
 	// Single navigation row, marked as the current page
 	auto* appsRow = Gtk::make_managed<Gtk::ListBoxRow>();
@@ -339,10 +349,6 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 	auto* configBtn = makeMenuButton();
 	configBtn->set_label(app.hasConfigFolder ? "Delete .config folder" : "Create .config folder");
 
-	auto* separator = Gtk::make_managed<Gtk::Separator>(Gtk::Orientation::HORIZONTAL);
-	separator->set_margin_top(4);
-	separator->set_margin_bottom(4);
-
 	uninstallBtn->signal_clicked().connect([this, pop, app]() {
 		fs::path filePath = app.appPath;
 		pop->popdown();
@@ -362,7 +368,7 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 	});
 
 	popBox->append(*uninstallBtn);
-	popBox->append(*separator);
+	popBox->append(*makeSeparator());
 	popBox->append(*homeBtn);
 	popBox->append(*configBtn);
 
