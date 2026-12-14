@@ -21,12 +21,18 @@ Gtk::Button* makeMenuButton() {
 
 Gtk::Separator* makeSeparator() {
 	auto* separator = Gtk::make_managed<Gtk::Separator>(Gtk::Orientation::HORIZONTAL);
-	separator->set_margin_top(4);
-	separator->set_margin_bottom(4);
+	separator->set_margin_top(8);
+	separator->set_margin_bottom(8);
 
 	return separator;
 }
 } // namespace
+
+int MainWindow::initializeWindow(int argc, char* argv[]) {
+	auto app = Gtk::Application::create("com.ryanf.pig");
+
+	return app->make_window_and_run<MainWindow>(argc, argv);
+}
 
 MainWindow::MainWindow() {
 	// ---- Window ----
@@ -46,8 +52,6 @@ MainWindow::MainWindow() {
     .sidebar-card {
         background-color: @sidebar_bg_color;
         border-radius: 12px;
-        margin: 8px;
-        padding: 4px;
     }
 
     .navigation-sidebar         { background: transparent; }
@@ -59,16 +63,15 @@ MainWindow::MainWindow() {
 
     .app-list {
         background-color: @theme_base_color;
-        padding: 4px;
     }
 	)");
 
 	Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
 
 	// ---- Header Bar ----
-	auto* header = Gtk::make_managed<Gtk::HeaderBar>();
+	auto* applicationHeader = Gtk::make_managed<Gtk::HeaderBar>();
 
-	header->set_show_title_buttons(true);
+	applicationHeader->set_show_title_buttons(true);
 
 	// ---- Menu Button ----
 	auto* menuButton = Gtk::make_managed<Gtk::MenuButton>();
@@ -80,7 +83,7 @@ MainWindow::MainWindow() {
 	pop->add_css_class("menu");
 
 	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
-	popBox->set_margin(6);
+	popBox->set_margin(8);
 
 	auto* aboutButton = Gtk::make_managed<Gtk::Button>("About");
 	aboutButton->add_css_class("flat");
@@ -94,28 +97,29 @@ MainWindow::MainWindow() {
 	pop->set_child(*popBox);
 
 	menuButton->set_popover(*pop);
-	header->pack_start(*menuButton);
+	applicationHeader->pack_start(*menuButton);
 
-	set_titlebar(*header);
+	set_titlebar(*applicationHeader);
 
 	// ---- Sidebar ----
-	sidebar.add_css_class("navigation-sidebar");
-	sidebar.set_selection_mode(Gtk::SelectionMode::SINGLE);
-	sidebar.set_vexpand(true);
+	appNavigationList.add_css_class("navigation-sidebar");
+	appNavigationList.set_selection_mode(Gtk::SelectionMode::SINGLE);
+	appNavigationList.set_size_request(192, -1);
+	appNavigationList.set_margin_start(8);
+	appNavigationList.set_margin_end(8);
 
 	stack.add(*loadApps(), "apps");
 
-	auto* card = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 10);
-	card->add_css_class("sidebar-card");
-	card->set_size_request(220, -1);
-	card->set_hexpand(false);
+	auto* sidebarBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	sidebarBox->add_css_class("sidebar-card");
+	sidebarBox->set_margin(16);
+	sidebarBox->set_margin_end(0);
 
 	// App identity (brand) at the top of the sidebar
-	auto* brand = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 0);
-	brand->set_margin_start(10);
-	brand->set_margin_end(10);
-	brand->set_margin_top(10);
-	brand->set_margin_bottom(12);
+	auto* brand = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	brand->set_margin_top(16);
+	brand->set_margin_start(16);
+	brand->set_margin_end(16);
 
 	auto* appTitle = Gtk::make_managed<Gtk::Label>("PIG");
 	appTitle->add_css_class("title-2");
@@ -132,9 +136,7 @@ MainWindow::MainWindow() {
 
 	// Single navigation row, marked as the current page
 	auto* appsRow = Gtk::make_managed<Gtk::ListBoxRow>();
-	auto* appsBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
-	appsBox->set_margin_start(8);
-	appsBox->set_margin_end(8);
+	auto* appsBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL);
 
 	auto* appsIcon = Gtk::make_managed<Gtk::Image>();
 	appsIcon->set_from_icon_name("application-x-executable-symbolic");
@@ -147,11 +149,11 @@ MainWindow::MainWindow() {
 	appsBox->append(*appsLabel);
 	appsRow->set_child(*appsBox);
 
-	sidebar.append(*appsRow);
-	sidebar.select_row(*appsRow);
+	appNavigationList.append(*appsRow);
+	appNavigationList.select_row(*appsRow);
 
-	card->append(*brand);
-	card->append(sidebar);
+	sidebarBox->append(*brand);
+	sidebarBox->append(appNavigationList);
 
 	// ---- Layout ----
 	auto* content = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
@@ -162,7 +164,7 @@ MainWindow::MainWindow() {
 	auto* body = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL);
 	body->set_hexpand(true);
 	body->set_vexpand(true);
-	body->append(*card);
+	body->append(*sidebarBox);
 	body->append(*content);
 
 	auto* root = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
@@ -172,20 +174,14 @@ MainWindow::MainWindow() {
 	set_child(*root);
 }
 
-int MainWindow::initializeWindow(int argc, char* argv[]) {
-	auto app = Gtk::Application::create("com.ryanf.pig");
-
-	return app->make_window_and_run<MainWindow>(argc, argv);
-}
-
 Gtk::Widget* MainWindow::loadApps() {
-	auto* outer = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 18);
-	outer->set_margin(24);
+	auto* outer = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	outer->set_margin(16);
 
 	auto* buttonBox = Gtk::make_managed<Gtk::Box>();
 	buttonBox->set_orientation(Gtk::Orientation::HORIZONTAL);
 	buttonBox->set_hexpand(true);
-	buttonBox->set_spacing(8);
+	buttonBox->set_spacing(12);
 	buttonBox->set_valign(Gtk::Align::CENTER);
 
 	auto* addButton = Gtk::make_managed<Gtk::Button>();
@@ -228,7 +224,7 @@ Gtk::Widget* MainWindow::loadApps() {
 	search->set_hexpand(true);
 	search->set_tooltip_text("Search installed applications");
 
-	auto* heading = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
+	auto* heading = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
 	heading->set_hexpand(true);
 	heading->append(*title);
 	heading->append(*stats);
@@ -280,7 +276,7 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 	auto* hbox = Gtk::make_managed<Gtk::Box>();
 	hbox->set_orientation(Gtk::Orientation::HORIZONTAL);
 	hbox->set_spacing(12);
-	hbox->set_margin(12);
+	hbox->set_margin(16);
 
 	// Create a vertical box to hold the app and path labels
 	auto* vbox = Gtk::make_managed<Gtk::Box>();
@@ -297,18 +293,18 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 
 	auto* icon = Gtk::make_managed<Gtk::Image>();
 	icon->set_from_icon_name("application-x-executable-symbolic");
-	icon->set_pixel_size(28);
+	icon->set_pixel_size(32);
 
-	auto* name_label = Gtk::make_managed<Gtk::Label>(app.appName);
-	name_label->add_css_class("heading");
-	name_label->set_xalign(0);
-	name_label->set_ellipsize(Pango::EllipsizeMode::END);
+	auto* nameLabel = Gtk::make_managed<Gtk::Label>(app.appName);
+	nameLabel->add_css_class("heading");
+	nameLabel->set_xalign(0);
+	nameLabel->set_ellipsize(Pango::EllipsizeMode::END);
 
-	auto* path_label = Gtk::make_managed<Gtk::Label>(app.appPath.string());
+	auto* pathLabel = Gtk::make_managed<Gtk::Label>(app.appPath.string());
 
-	path_label->set_ellipsize(Pango::EllipsizeMode::START);
-	path_label->set_xalign(0);
-	path_label->add_css_class("dim-label");
+	pathLabel->set_ellipsize(Pango::EllipsizeMode::START);
+	pathLabel->set_xalign(0);
+	pathLabel->add_css_class("dim-label");
 
 	// Create a "launch" button for the app
 
@@ -335,7 +331,7 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 	pop->add_css_class("menu");
 
 	auto* popBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
-	popBox->set_margin(6);
+	popBox->set_margin(8);
 
 	auto* uninstallBtn = makeMenuButton();
 	uninstallBtn->set_label("Uninstall");
@@ -382,10 +378,10 @@ void MainWindow::addAppRow(const AppImageApp& app) {
 	// Add widgets to the row
 
 	ibox->append(*icon);
-	ibox->append(*name_label);
+	ibox->append(*nameLabel);
 
 	vbox->append(*ibox);
-	vbox->append(*path_label);
+	vbox->append(*pathLabel);
 
 	vbox->set_tooltip_text(app.appPath.string());
 
