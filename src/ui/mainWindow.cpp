@@ -4,6 +4,7 @@
 #include "utils.hpp"
 
 #include <giomm/asyncresult.h>
+#include <glibconfig.h>
 #include <glibmm/refptr.h>
 #include <gtkmm/separator.h>
 #include <string>
@@ -31,8 +32,6 @@ MainWindow::MainWindow() {
 	// ---- Window ----
 	set_title("PIG ~ AppImage Manager ~ " + Utils::greetings());
 	set_default_size(880, 560);
-
-	set_decorated(false);
 
 	// ---- CSS ----
 	auto css = Gtk::CssProvider::create();
@@ -68,8 +67,6 @@ MainWindow::MainWindow() {
 
 	// ---- Header Bar ----
 	auto* header = Gtk::make_managed<Gtk::HeaderBar>();
-	auto* header_handler = Gtk::make_managed<Gtk::WindowHandle>();
-	header_handler->set_child(*header);
 
 	header->set_show_title_buttons(true);
 
@@ -98,6 +95,8 @@ MainWindow::MainWindow() {
 
 	menuButton->set_popover(*pop);
 	header->pack_start(*menuButton);
+
+	set_titlebar(*header);
 
 	// ---- Sidebar ----
 	sidebar.add_css_class("navigation-sidebar");
@@ -168,7 +167,6 @@ MainWindow::MainWindow() {
 
 	auto* root = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
 	root->set_expand(true);
-	root->append(*header_handler);
 	root->append(*body);
 
 	set_child(*root);
