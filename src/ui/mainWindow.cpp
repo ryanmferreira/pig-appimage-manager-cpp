@@ -6,6 +6,7 @@
 #include <giomm/asyncresult.h>
 #include <glibconfig.h>
 #include <glibmm/refptr.h>
+#include <gtkmm/enums.h>
 #include <gtkmm/object.h>
 #include <gtkmm/separator.h>
 #include <string>
@@ -18,6 +19,20 @@ Gtk::Button* createMenuItemButton() {
 	button->add_css_class("flat");
 
 	return button;
+}
+
+Gtk::Box* createIconButtonBox(std::string iconName, std::string text) {
+	auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 6);
+
+	auto* icon = Gtk::make_managed<Gtk::Image>();
+	icon->set_from_icon_name(iconName);
+
+	auto* label = Gtk::make_managed<Gtk::Label>(text);
+
+	box->append(*icon);
+	box->append(*label);
+
+	return box;
 }
 
 Gtk::Separator* createHorizontalSeparator() {
@@ -338,17 +353,17 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	appActionMenuLayout->set_margin(8);
 
 	auto* purgeAppButton = createMenuItemButton();
-	purgeAppButton->set_label("Uninstall");
+	purgeAppButton->set_child(*createIconButtonBox("edit-delete-symbolic", "Purge app"));
 	purgeAppButton->add_css_class("destructive-action");
 
 	auto* openFolderButton = createMenuItemButton();
-	openFolderButton->set_label("Open in file manager");
+	openFolderButton->set_child(*createIconButtonBox("folder-open-symbolic", "Open in file manager"));
 
 	auto* createHomeButton = createMenuItemButton();
-	createHomeButton->set_label(app.hasHomeFolder ? "Delete .home folder" : "Create .home folder");
+	createHomeButton->set_child(app.hasHomeFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .home folder") : *createIconButtonBox("user-home-symbolic", "Create .home folder"));
 
 	auto* createConfigButton = createMenuItemButton();
-	createConfigButton->set_label(app.hasConfigFolder ? "Delete .config folder" : "Create .config folder");
+	createConfigButton->set_child(app.hasConfigFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .config folder") : *createIconButtonBox("settings-symbolic", "Create .config folder"));
 
 	purgeAppButton->signal_clicked().connect([this, appActionsPopover, app]() {
 		fs::path filePath = app.appPath;
