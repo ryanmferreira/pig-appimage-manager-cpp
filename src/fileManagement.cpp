@@ -3,8 +3,12 @@
 #include "utils.hpp"
 
 #include <filesystem>
+#include <giomm/error.h>
 #include <giomm/init.h>
+#include <giomm/permission.h>
 #include <giomm/subprocess.h>
+#include <glibmm/error.h>
+#include <glibmm/spawn.h>
 #include <string>
 
 using namespace Console;
@@ -65,8 +69,8 @@ FileResult FileManagement::createFolder(const fs::path& filePath) {
 FileResult FileManagement::copyFile(const fs::path& sourcePath) {
 	std::string message;
 
-	fs::path fileFolderName = sourcePath.stem();
-	fs::path appFolder = outputDirectoryPath / fileFolderName;
+	fs::path appFolderName = sourcePath.stem();
+	fs::path appFolder = outputDirectoryPath / appFolderName;
 
 	fs::path fileName = sourcePath.filename();
 
@@ -131,25 +135,33 @@ FileResult FileManagement::giveExecPermissions(const fs::path& filePath) {
 }
 
 FileResult FileManagement::launchApp(const fs::path& filePath) {
-	Console::printInfo("Attempting to open file " + filePath.filename().string() + "!");
+	Console::printInfo("Attempting to launch " + filePath.filename().string() + "...");
 	std::string message;
-
+	
 	try {
-		Gio::init();
-		Gio::Subprocess::create({filePath});
-
-		message = "Opening file " + filePath.filename().string() + "...";
+		Gio::Subprocess::create({filePath.string()});
+		
+		message = "Launching " + filePath.filename().string() + "...";
 		Console::printSuccess(message);
-
+		
 		return {true, LogLevel::Success, message};
 	} catch (const Glib::Error& error) {
-		message = "Failed to open the file " + filePath.filename().string() + ": " + error.what();
+		// Finally now the app give permissions if the user tries to launch it and it doesn't have execution permissions yet.
+		if (error.code() == Glib::SpawnError::ACCES) {
+			Console::printInfo("Permission denied. Attempting to grant execute permission...");
+
+			FileResult execResult = giveExecPermissions(filePath);
+
+			if (execResult.ok) {
+				return launchApp(filePath);
+			}
+		}
+
+		message = error.what();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};
 	}
-
-	return {};
 }
 
 FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
@@ -157,10 +169,10 @@ FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, cons
 	std::string message;
 
 	try {
-		fs::path appHomeFolder = filePath.string() + "." + folderName;
+		fs::path sandboxFolder = filePath.string() + "." + folderName;
 
-		if (!fs::exists(appHomeFolder)) {
-			FileResult execResult = createFolder(appHomeFolder);
+		if (!fs::exists(sandboxFolder)) {
+			FileResult execResult = createFolder(sandboxFolder);
 			message = execResult.message;
 
 			if (!execResult.ok) {
@@ -184,14 +196,15 @@ FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, cons
 
 	return {};
 }
+
 FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
 	Console::printInfo("Removing ." + folderName + " folder for " + filePath.filename().string());
 	std::string message;
 
 	try {
-		fs::path appHomeFolder = filePath.string() + "." + folderName;
+		fs::path sandboxFolder = filePath.string() + "." + folderName;
 
-		FileResult result = deleteFileOrFolder(appHomeFolder);
+		FileResult result = deleteFileOrFolder(sandboxFolder);
 
 		if (result.ok) {
 			message = "Removed ." + folderName + " folder for " + filePath.filename().string();
@@ -208,13 +221,14 @@ FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, cons
 
 	return {};
 }
+
 FileResult FileManagement::checkAppSandboxFolderExists(const fs::path& filePath, const std::string& folderName) {
 	std::string message;
 
 	try {
-		fs::path appHomeFolder = filePath.string() + "." + folderName;
+		fs::path sandboxFolder = filePath.string() + "." + folderName;
 
-		if (fs::exists(appHomeFolder)) {
+		if (fs::exists(sandboxFolder)) {
 			message = "Found ." + folderName + " folder for " + filePath.filename().string();
 
 			return {true, LogLevel::Success, message};
@@ -231,6 +245,7 @@ FileResult FileManagement::checkAppSandboxFolderExists(const fs::path& filePath,
 
 	return {};
 }
+
 FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
 	std::string message;
 
@@ -260,7 +275,7 @@ FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::destroyApp(const fs::path& filePath) {
+FileResult FileManagement::purgeApp(const fs::path& filePath) {
 	std::string message;
 
 	fs::path appFolder = filePath.parent_path();
@@ -298,6 +313,34 @@ FileResult FileManagement::destroyApp(const fs::path& filePath) {
 		}
 	} catch (const fs::filesystem_error& error) {
 		message = "Error deleting app: " + error.code().message();
+		Console::printError(message);
+
+		return {false, LogLevel::Error, message};
+	}
+
+	return {};
+}
+
+// NEW: Show the folder containing the AppImage file in the default file manager
+FileResult FileManagement::openAppFolder(const fs::path& filePath) {
+	std::string message;
+
+	try {
+		if (fs::exists(filePath)) {
+			Gio::Subprocess::create({"xdg-open", filePath.parent_path().string()});
+
+			message = "Opening folder " + filePath.string() + "...";
+			Console::printSuccess(message);
+
+			return {true, LogLevel::Success, message};
+		} else {
+			message = "File " + filePath.string() + " does not exist.";
+			Console::printWarning(message);
+
+			return {false, LogLevel::Warning, message};
+		}
+	} catch (const Glib::Error& error) {
+		message = error.what();
 		Console::printError(message);
 
 		return {false, LogLevel::Error, message};

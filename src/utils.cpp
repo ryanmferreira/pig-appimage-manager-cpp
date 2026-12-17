@@ -4,7 +4,7 @@
 
 #include <print>
 
-FileManagement fm;
+FileManagement fileManager;
 
 namespace Console {
 void clear() {
@@ -38,18 +38,18 @@ void printInfo(const std::string& message) {
 } // namespace Console
 
 namespace Utils {
-std::string toLower(std::string string) {
-	std::string toLower = string;
+std::string toLower(std::string input) {
+	std::string result = input;
 
-	for (char& x : toLower) {
-		x = static_cast<char>(tolower(static_cast<unsigned char>(x)));
+	for (char& character : result) {
+		character = static_cast<char>(tolower(static_cast<unsigned char>(character)));
 	}
 
-	return toLower;
+	return result;
 }
 
-std::string greetings() {
-	std::string user = fm.user;
+std::string greeting() {
+	std::string user = fileManager.user;
 
 	std::string name;
 

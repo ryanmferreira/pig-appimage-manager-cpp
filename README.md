@@ -181,7 +181,7 @@ The main operations are also available from the command line:
 
 * The storage path is hardcoded; there is no flag or config file to change it yet.
 * `delete` (CLI) removes the whole app directory without asking for confirmation. In the GTK interface, a confirmation dialog is shown.
-* `.home` and `.config` folders can be created, but launching an app does not point `HOME` or `XDG_CONFIG_HOME` at them yet.
+* `.home` and `.config` portable mode folders rely on the AppImage runtime itself (supported by AppImages built in 2017 or later); older AppImages ignore them.
 * Apps are identified by the AppImage file stem, so a changed upstream filename creates a separate entry.
 
 ## Roadmap
@@ -195,7 +195,7 @@ The main operations are also available from the command line:
 * [x] **GTK Interface:** List, add, refresh, launch, uninstall, and create sandbox folders from a native window.
 * [ ] **Custom Path:** Accept a storage path via flag or configuration file.
 * [x] **Sandbox Folders:** Create `<binary>.home` and `<binary>.config` directories next to the binary.
-* [ ] **Sandboxed Launch:** Launch the process with `HOME`/`XDG_CONFIG_HOME` pointing at those folders.
+* [x] **Sandboxed Launch:** The AppImage runtime automatically uses the adjacent `.home`/`.config` folders as `HOME`/`XDG_CONFIG_HOME` in portable mode.
 * [x] **Replace:** Re-importing an existing app copies over its binary.
 
 ### Phase 2: Desktop Integration

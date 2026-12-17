@@ -9,41 +9,41 @@
 
 using namespace Console;
 
-extern FileManagement fm;
+extern FileManagement fileManager;
 
-std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
-	std::vector<AppImageApp> installedApps;
+std::vector<AppImageInfo> discoverInstalledApps(fs::path storagePath) {
+	std::vector<AppImageInfo> installedApps;
 
-	Console::printInfo("Scanning " + defaultFolder.string() + " folder...");
+	Console::printInfo("Scanning " + storagePath.string() + " folder...");
 
-	if (!fs::exists(defaultFolder)) {
+	if (!fs::exists(storagePath)) {
 		printError("No default folder detected. Aborting program");
 
 		return installedApps;
 	}
 
-	for (const fs::directory_entry& entry : fs::directory_iterator(defaultFolder)) {
+	for (const fs::directory_entry& entry : fs::directory_iterator(storagePath)) {
 		if (entry.is_directory()) {
 			fs::path subFolder = entry.path();
 			std::string appName = subFolder.filename().string();
 
-			fs::path expectedBinary;
+			fs::path appBinaryPath;
 
 			for (const fs::directory_entry& file : fs::directory_iterator(subFolder)) {
 				fs::path extension = file.path().extension();
 
 				if (Utils::toLower(extension.string()) == ".appimage") {
-					expectedBinary = file.path();
+					appBinaryPath = file.path();
 					break;
 				}
 			}
 
-			if (!expectedBinary.empty()) {
-				AppImageApp app;
+			if (!appBinaryPath.empty()) {
+				AppImageInfo app;
 				app.appName = appName;
-				app.appPath = expectedBinary;
-				app.hasConfigFolder = fm.checkAppSandboxFolderExists(expectedBinary, "config").ok;
-				app.hasHomeFolder = fm.checkAppSandboxFolderExists(expectedBinary, "home").ok;
+				app.appPath = appBinaryPath;
+				app.hasConfigFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "config").ok;
+				app.hasHomeFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "home").ok;
 
 				installedApps.push_back(app);
 			}
@@ -53,8 +53,8 @@ std::vector<AppImageApp> scanInstalledApps(fs::path defaultFolder) {
 	return installedApps;
 }
 
-void loadInstalledApps() {
-	std::vector<AppImageApp> installedApps = scanInstalledApps(fm.outputDirectoryPath);
+void listInstalledApps() {
+	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.outputDirectoryPath);
 
 	Console::println("\n> Installed AppImage apps:");
 
@@ -63,7 +63,7 @@ void loadInstalledApps() {
 		return;
 	}
 
-	for (const AppImageApp& app : installedApps) {
+	for (const AppImageInfo& app : installedApps) {
 		Console::println(" - " + app.appName + " (" + app.appPath.string() + ")");
 	}
 }

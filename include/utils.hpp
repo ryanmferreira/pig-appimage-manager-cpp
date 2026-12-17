@@ -13,6 +13,6 @@ void printWarning(const std::string& message);
 } // namespace Console
 
 namespace Utils {
-std::string toLower(std::string string);
-std::string greetings();
+std::string toLower(std::string input);
+std::string greeting();
 } // namespace Utils

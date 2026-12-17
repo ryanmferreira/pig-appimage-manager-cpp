@@ -9,7 +9,7 @@
 
 using namespace Console;
 
-extern FileManagement fm;
+extern FileManagement fileManager;
 
 void handleHelp() {
 	Console::print("\n> Available commands:\n"
@@ -50,7 +50,7 @@ void validateArguments(int argc, char* argv[]) {
 		handleHelp();
 		return;
 	} else if (command == "show") {
-		loadInstalledApps();
+		listInstalledApps();
 		return;
 	}
 
@@ -64,12 +64,12 @@ void validateArguments(int argc, char* argv[]) {
 
 	if (command == "copy") {
 		Console::println("\n> Adding file to apps folder...");
-		fm.copyFile(targetPath);
+		fileManager.copyFile(targetPath);
 	} else if (command == "open") {
-		fm.launchApp(targetPath);
+		fileManager.launchApp(targetPath);
 	} else if (command == "delete") {
-		fm.destroyApp(targetPath);
+		fileManager.purgeApp(targetPath);
 	} else if (command == "home") {
-		fm.createAppSandboxFolder(targetPath, "home");
+		fileManager.createAppSandboxFolder(targetPath, "home");
 	}
 }

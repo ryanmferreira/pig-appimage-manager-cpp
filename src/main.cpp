@@ -8,20 +8,20 @@
 #include <filesystem>
 
 void checkDefaultFolder() {
-	if (!fs::exists(fm.outputDirectoryPath)) {
+	if (!fs::exists(fileManager.outputDirectoryPath)) {
 		Console::println("> Default folder not detected. Creating a new one: ");
 
-		fm.createFolder(fm.outputDirectoryPath);
+		fileManager.createFolder(fileManager.outputDirectoryPath);
 	}
 }
 
 int main(int argc, char* argv[]) {
-	Console::println(Utils::greetings());
+	Console::println(Utils::greeting());
 
 	checkDefaultFolder();
 
 	if (argc <= 1) {
-		return MainWindow::initializeWindow(argc, argv);
+		return MainWindow::launchMainWindow(argc, argv);
 	} else {
 		validateArguments(argc, argv);
 	}

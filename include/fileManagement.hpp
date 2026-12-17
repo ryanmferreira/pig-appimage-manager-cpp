@@ -25,9 +25,9 @@ class FileManagement {
 	const std::string home = std::getenv("HOME") ? std::getenv("HOME") : "";
 
 	fs::path defaultLocation = "Programs/AppImage";
-	fs::path saveLocation = fs::path(home) / defaultLocation;
+	fs::path defaultStoragePath = fs::path(home) / defaultLocation;
 
-	fs::path outputDirectoryPath = saveLocation;
+	fs::path outputDirectoryPath = defaultStoragePath;
 
 	FileResult createFolder(const fs::path& filePath);
 
@@ -40,6 +40,8 @@ class FileManagement {
 
 	FileResult launchApp(const fs::path& filePath);
 
+	FileResult openAppFolder(const fs::path& filePath);
+
 	FileResult deleteFileOrFolder(const fs::path& filePath);
-	FileResult destroyApp(const fs::path& filePath);
+	FileResult purgeApp(const fs::path& filePath);
 };
