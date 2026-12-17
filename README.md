@@ -1,10 +1,28 @@
 # PIG - Portable Image Gear
 
+<img src="assets/pig-appimage-manager.svg" alt="PIG logo" width="140">
+
 PIG is an `.AppImage` manager with two frontends: a GTK4 desktop window and a command-line interface. It keeps every AppImage isolated in its own directory, so binaries and their per-app data live together instead of being scattered around the system.
 
 The project arose from specific needs of mine that various other managers fail to meet.
 
 ![PIG main window](media/screenshot.png)
+
+## Installation
+
+### Arch Linux (AUR)
+
+The package is available on the AUR as [`pig-appimage-manager`](https://aur.archlinux.org/packages/pig-appimage-manager):
+
+```bash
+paru -S pig-appimage-manager # or yay -S pig-appimage-manager
+```
+
+The package installs the `pig` executable, a desktop entry, and the application icon.
+
+### From Source
+
+See [Building From Source](#building-from-source) below.
 
 ## Default Storage Path
 
@@ -32,7 +50,7 @@ The path is defined in `include/fileManagement.hpp` (`FileManagement::defaultLoc
 
 * A C++23 compiler (GCC 13+ or Clang 16+)
 * CMake 3.25+
-* `pkg-config`
+* `pkg-config` (`pkgconf` on Arch Linux)
 * GTKmm 4 development files
 * Ninja (recommended, but any CMake generator works)
 
@@ -56,7 +74,19 @@ sudo pacman -S --needed base-devel cmake ninja pkgconf gtkmm-4.0
     cmake --build build
     ```
 
-The binary will be located at `build/pig`.
+3. (Optional) Install system-wide:
+
+    ```bash
+    sudo cmake --install build
+    ```
+
+    This installs the `pig` executable, the `pig-appimage-manager.desktop` entry, and the application icon. Use `--prefix` to install elsewhere, for example:
+
+    ```bash
+    cmake --install build --prefix ~/.local
+    ```
+
+Without installing, the binary is located at `build/pig`.
 
 Useful variations:
 
@@ -82,6 +112,8 @@ Running `pig` with no arguments opens the GTK interface:
 
 ```bash
 ./build/pig
+# or, if installed:
+pig
 ```
 
 The window lists the installed AppImages and offers:
@@ -89,7 +121,8 @@ The window lists the installed AppImages and offers:
 * **Add** - pick an `.AppImage` file and copy it into the managed folder
 * **Refresh** - rescan the managed folder
 * **Play** - launch an installed app
-* **Row menu** - Uninstall, Create `.home` folder, Create `.config` folder
+* **Row menu** - Uninstall (with confirmation dialog), Create/Delete `.home` folder, Create/Delete `.config` folder
+* **Main menu** - About dialog
 
 The main operations are also available from the command line:
 
@@ -116,8 +149,12 @@ The main operations are also available from the command line:
 ```plaintext
 .
 ├── .clang-format
+├── assets
+│   └── pig-appimage-manager.svg
 ├── CMakeLists.txt
 ├── compile_flags.txt
+├── data
+│   └── pig-appimage-manager.desktop
 ├── include
 │   ├── arguments.hpp
 │   ├── fileManagement.hpp

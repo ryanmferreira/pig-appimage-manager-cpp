@@ -6,6 +6,7 @@
 #include <giomm/asyncresult.h>
 #include <glibconfig.h>
 #include <glibmm/refptr.h>
+#include <gtkmm/object.h>
 #include <gtkmm/separator.h>
 #include <string>
 #include <vector>
@@ -21,8 +22,6 @@ Gtk::Button* makeMenuButton() {
 
 Gtk::Separator* makeSeparator() {
 	auto* separator = Gtk::make_managed<Gtk::Separator>(Gtk::Orientation::HORIZONTAL);
-	separator->set_margin_top(8);
-	separator->set_margin_bottom(8);
 
 	return separator;
 }
@@ -472,7 +471,7 @@ void MainWindow::showMessage(const std::string& text) {
 }
 
 void MainWindow::showAboutDialog() {
-	auto* about = new Gtk::AboutDialog();
+	auto* about = Gtk::make_managed<Gtk::AboutDialog>();
 	about->set_modal(true);
 	about->set_hide_on_close(false);
 

@@ -43,3 +43,7 @@ install(TARGETS pig
 install(FILES data/pig-appimage-manager.desktop
     DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
 )
+
+install(FILES assets/pig-appimage-manager.svg
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+)

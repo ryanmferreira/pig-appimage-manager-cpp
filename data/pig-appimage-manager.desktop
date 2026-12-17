@@ -6,4 +6,4 @@ Exec=pig
 Icon=pig-appimage-manager
 Terminal=false
 Categories=Utility;System;
-StartupWMClass=pig
+StartupWMClass=com.ryanf.pig
