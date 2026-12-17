@@ -1,12 +1,24 @@
-# PIG - Portable Image Gear
-
 <img src="assets/pig-appimage-manager.svg" alt="PIG logo" width="140">
 
+# PIG - Portable Image Gear
+
 PIG is an `.AppImage` manager with two frontends: a GTK4 desktop window and a command-line interface. It keeps every AppImage isolated in its own directory, so binaries and their per-app data live together instead of being scattered around the system.
+
+![C++](https://img.shields.io/badge/C++-23-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+![GTKmm](https://img.shields.io/badge/GTKmm-4-7FE719?style=for-the-badge&logo=gtk&logoColor=black)
+![CMake](https://img.shields.io/badge/CMake-3.25+-064F8C?style=for-the-badge&logo=cmake&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![AppImage](https://img.shields.io/badge/AppImage-portable-F45E3C?style=for-the-badge&logo=appimage&logoColor=white)
+
+---
 
 The project arose from specific needs of mine that various other managers fail to meet.
 
 ![PIG main window](media/screenshot.png)
+
+[![Status](https://img.shields.io/badge/Status-In_Development-yellow?style=for-the-badge)](https://github.com/ryanmferreira/pig-appimage-manager-cpp)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
+[![AUR](https://img.shields.io/badge/AUR-pig--appimage--manager-1793D1?style=for-the-badge&logo=archlinux&logoColor=white)](https://aur.archlinux.org/packages/pig-appimage-manager)
 
 ## Installation
 
