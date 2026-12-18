@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstdlib>
 #include <filesystem>
 #include <string>
 
@@ -21,13 +20,16 @@ struct FileResult {
 
 class FileManagement {
   public:
-	const std::string user = std::getenv("USER") ? std::getenv("USER") : "";
-	const std::string home = std::getenv("HOME") ? std::getenv("HOME") : "";
+	fs::path getConfigFolderPath();
+	fs::path getHomePath();
+
+	fs::path getConfigFilePath();
+
+	std::string getUser();
 
 	fs::path defaultLocation = "Programs/AppImage";
-	fs::path defaultStoragePath = fs::path(home) / defaultLocation;
 
-	fs::path outputDirectoryPath = defaultStoragePath;
+	fs::path getOutputDirectoryPath();
 
 	FileResult createFolder(const fs::path& filePath);
 

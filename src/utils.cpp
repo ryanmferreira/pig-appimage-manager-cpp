@@ -49,7 +49,7 @@ std::string toLower(std::string input) {
 }
 
 std::string greeting() {
-	std::string user = fileManager.user;
+	std::string user = fileManager.getUser();
 
 	std::string name;
 

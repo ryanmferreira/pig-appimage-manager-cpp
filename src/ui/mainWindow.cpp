@@ -7,6 +7,7 @@
 #include <glibconfig.h>
 #include <glibmm/refptr.h>
 #include <gtkmm/enums.h>
+#include <gtkmm/listboxrow.h>
 #include <gtkmm/object.h>
 #include <gtkmm/separator.h>
 #include <string>
@@ -33,6 +34,24 @@ Gtk::Box* createIconButtonBox(std::string iconName, std::string text) {
 	box->append(*label);
 
 	return box;
+}
+
+Gtk::ListBoxRow* createNavigationRow(std::string iconName, std::string text) {
+	auto* navigationRow = Gtk::make_managed<Gtk::ListBoxRow>();
+	auto* itemBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL);
+	itemBox->set_spacing(12);
+
+	auto* itemIcon = Gtk::make_managed<Gtk::Image>();
+	itemIcon->set_from_icon_name(iconName);
+
+	auto* itemLabel = Gtk::make_managed<Gtk::Label>(text);
+
+	itemBox->append(*itemIcon);
+	itemBox->append(*itemLabel);
+
+	navigationRow->set_child(*itemBox);
+
+	return navigationRow;
 }
 
 Gtk::Separator* createHorizontalSeparator() {
@@ -153,22 +172,12 @@ MainWindow::MainWindow() {
 	sidebarBox->set_margin(16);
 	sidebarBox->set_margin_end(0);
 
-	// Single navigation row, marked as the current page
-	auto* appsNavRow = Gtk::make_managed<Gtk::ListBoxRow>();
-	auto* appsNavBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL);
-
-	auto* appsNavIcon = Gtk::make_managed<Gtk::Image>();
-	appsNavIcon->set_from_icon_name("application-x-executable-symbolic");
-
-	auto* appsNavLabel = Gtk::make_managed<Gtk::Label>("Applications");
-	appsNavLabel->set_xalign(0);
-	appsNavLabel->set_hexpand(true);
-
-	appsNavBox->append(*appsNavIcon);
-	appsNavBox->append(*appsNavLabel);
-	appsNavRow->set_child(*appsNavBox);
+	auto* appsNavRow = createNavigationRow("application-x-executable-symbolic", "Applications");
+	auto* settingsNavRow = createNavigationRow("preferences-system-symbolic", "Settings");
 
 	navigationList.append(*appsNavRow);
+	navigationList.append(*settingsNavRow);
+
 	navigationList.select_row(*appsNavRow);
 
 	sidebarBox->append(*createBrandBox());
@@ -269,7 +278,7 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 void MainWindow::reloadAppList() {
 	appListBox->remove_all();
 
-	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.outputDirectoryPath);
+	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
 
 	std::string text = std::to_string(installedApps.size()) + " apps installed";
 
@@ -332,9 +341,13 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	launchButton->add_css_class("flat");
 	launchButton->set_tooltip_text("Launch " + app.appName);
 
-	launchButton->signal_clicked().connect([app]() {
+	launchButton->signal_clicked().connect([this, app]() {
 		fs::path filePath = app.appPath;
-		fileManager.launchApp(filePath);
+		FileResult result = fileManager.launchApp(filePath);
+
+		if (!result.ok) {
+			showMessage(result.message);
+		}
 	});
 
 	// Create a "more" button with a popover menu for additional actions
@@ -356,8 +369,8 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	purgeAppButton->set_child(*createIconButtonBox("edit-delete-symbolic", "Purge app"));
 	purgeAppButton->add_css_class("destructive-action");
 
-	auto* openFolderButton = createMenuItemButton();
-	openFolderButton->set_child(*createIconButtonBox("folder-open-symbolic", "Open in file manager"));
+	auto* openInFolderButton = createMenuItemButton();
+	openInFolderButton->set_child(*createIconButtonBox("folder-open-symbolic", "Open in file manager"));
 
 	auto* createHomeButton = createMenuItemButton();
 	createHomeButton->set_child(app.hasHomeFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .home folder") : *createIconButtonBox("user-home-symbolic", "Create .home folder"));
@@ -383,15 +396,20 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 		toggleSandboxFolder(filePath, "config");
 	});
 
-	openFolderButton->signal_clicked().connect([appActionsPopover, app]() {
+	openInFolderButton->signal_clicked().connect([appActionsPopover, app]() {
 		fs::path filePath = app.appPath;
 		appActionsPopover->popdown();
 		fileManager.openAppFolder(filePath);
 	});
 
 	appActionMenuLayout->append(*purgeAppButton);
+
 	appActionMenuLayout->append(*createHorizontalSeparator());
-	appActionMenuLayout->append(*openFolderButton);
+
+	appActionMenuLayout->append(*openInFolderButton);
+
+	appActionMenuLayout->append(*createHorizontalSeparator());
+
 	appActionMenuLayout->append(*createHomeButton);
 	appActionMenuLayout->append(*createConfigButton);
 
@@ -488,7 +506,9 @@ void MainWindow::confirmUninstall(const fs::path& appPath) {
 
 			FileResult fileResult = fileManager.purgeApp(filePath);
 
-			reloadAppList();
+			if (fileResult.ok) {
+				reloadAppList();
+			}
 
 			showMessage(fileResult.message);
 		} catch (const Glib::Error&) {

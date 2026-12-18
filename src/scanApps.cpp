@@ -54,7 +54,7 @@ std::vector<AppImageInfo> discoverInstalledApps(fs::path storagePath) {
 }
 
 void listInstalledApps() {
-	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.outputDirectoryPath);
+	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
 
 	Console::println("\n> Installed AppImage apps:");
 

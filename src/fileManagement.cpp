@@ -13,6 +13,53 @@
 
 using namespace Console;
 
+#include "config.hpp"
+#include "fileManagement.hpp"
+
+extern Config config;
+
+fs::path FileManagement::getOutputDirectoryPath() {
+	fs::path configStoragePath = config.getOutputDirectoryPath();
+
+	if (fs::exists(configStoragePath)) {
+		return configStoragePath;
+	}
+
+	return getHomePath() / defaultLocation;
+}
+
+fs::path FileManagement::getHomePath() {
+	const std::string home = std::getenv("HOME") ? std::getenv("HOME") : "";
+
+	return home;
+}
+
+fs::path FileManagement::getConfigFolderPath() {
+	const char* xdg = std::getenv("XDG_CONFIG_HOME");
+
+	if (xdg && *xdg) {
+		return fs::path(xdg);
+	}
+
+	fs::path home = getHomePath();
+
+	if (home.empty()) {
+		return {};
+	}
+
+	return home / ".config";
+}
+
+fs::path FileManagement::getConfigFilePath() {
+	return getConfigFolderPath() / "pig" / "config.toml";
+}
+
+std::string FileManagement::getUser() {
+	const std::string user = std::getenv("USER") ? std::getenv("USER") : "";
+
+	return user;
+}
+
 void showPermissions(std::filesystem::perms permission) {
 	using std::filesystem::perms;
 
@@ -68,6 +115,8 @@ FileResult FileManagement::createFolder(const fs::path& filePath) {
 
 FileResult FileManagement::copyFile(const fs::path& sourcePath) {
 	std::string message;
+
+	const fs::path outputDirectoryPath = getOutputDirectoryPath();
 
 	fs::path appFolderName = sourcePath.stem();
 	fs::path appFolder = outputDirectoryPath / appFolderName;
@@ -137,13 +186,13 @@ FileResult FileManagement::giveExecPermissions(const fs::path& filePath) {
 FileResult FileManagement::launchApp(const fs::path& filePath) {
 	Console::printInfo("Attempting to launch " + filePath.filename().string() + "...");
 	std::string message;
-	
+
 	try {
 		Gio::Subprocess::create({filePath.string()});
-		
+
 		message = "Launching " + filePath.filename().string() + "...";
 		Console::printSuccess(message);
-		
+
 		return {true, LogLevel::Success, message};
 	} catch (const Glib::Error& error) {
 		// Finally now the app give permissions if the user tries to launch it and it doesn't have execution permissions yet.
@@ -277,6 +326,8 @@ FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
 
 FileResult FileManagement::purgeApp(const fs::path& filePath) {
 	std::string message;
+
+	const fs::path outputDirectoryPath = getOutputDirectoryPath();
 
 	fs::path appFolder = filePath.parent_path();
 	fs::path storage = appFolder.parent_path();

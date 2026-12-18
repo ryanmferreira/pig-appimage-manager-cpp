@@ -1,22 +1,25 @@
 #include "main.hpp"
 
 #include "arguments.hpp"
+#include "config.hpp"
 #include "fileManagement.hpp"
 #include "ui/mainWindow.hpp"
 #include "utils.hpp"
 
-#include <filesystem>
+Config config;
 
 void checkDefaultFolder() {
-	if (!fs::exists(fileManager.outputDirectoryPath)) {
+	if (!fs::exists(fileManager.getOutputDirectoryPath())) {
 		Console::println("> Default folder not detected. Creating a new one: ");
 
-		fileManager.createFolder(fileManager.outputDirectoryPath);
+		fileManager.createFolder(fileManager.getOutputDirectoryPath());
 	}
 }
 
 int main(int argc, char* argv[]) {
 	Console::println(Utils::greeting());
+
+	config.createConfigFile();
 
 	checkDefaultFolder();
 

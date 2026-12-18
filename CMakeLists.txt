@@ -13,6 +13,7 @@ add_executable(pig
     src/fileManagement.cpp
     src/scanApps.cpp
     src/utils.cpp
+    src/config.cpp
     src/ui/mainWindow.cpp
 )
 
@@ -21,9 +22,12 @@ target_include_directories(pig PRIVATE
 )
 
 find_package(PkgConfig REQUIRED)
+
+find_package(tomlplusplus REQUIRED)
+
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 
-target_link_libraries(pig PRIVATE PkgConfig::GTKMM)
+target_link_libraries(pig PRIVATE PkgConfig::GTKMM tomlplusplus::tomlplusplus)
 
 target_compile_options(pig PRIVATE
     -Wall
