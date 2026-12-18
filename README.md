@@ -16,15 +16,13 @@ The project arose from specific needs of mine that various other managers fail t
 
 ![PIG main window](media/screenshot.png)
 
-[![Status](https://img.shields.io/badge/Status-In_Development-yellow?style=for-the-badge)](https://github.com/ryanmferreira/pig-appimage-manager-cpp)
-[![License](https://img.shields.io/badge/License-GPL--3.0-blue?style=for-the-badge)](LICENSE)
-[![AUR](https://img.shields.io/badge/AUR-pig--appimage--manager-1793D1?style=for-the-badge&logo=archlinux&logoColor=white)](https://aur.archlinux.org/packages/pig-appimage-manager)
-
 ## Installation
 
 ### Arch Linux (AUR)
 
-The package is available on the AUR as [`pig-appimage-manager`](https://aur.archlinux.org/packages/pig-appimage-manager):
+[![AUR](https://img.shields.io/badge/AUR-pig--appimage--manager-1793D1?style=for-the-badge&logo=archlinux&logoColor=white)](https://aur.archlinux.org/packages/pig-appimage-manager)
+
+Install from the AUR:
 
 ```bash
 paru -S pig-appimage-manager # or yay -S pig-appimage-manager
@@ -38,7 +36,7 @@ See [Building From Source](#building-from-source) below.
 
 ## Default Storage Path
 
-Applications are managed inside:
+By default, applications are managed inside:
 
 ```plaintext
 ~/Programs/AppImage/
@@ -54,7 +52,23 @@ Each app gets its own subdirectory, named after the file stem:
     └── MyApp.AppImage.config/   # optional, created from the GUI
 ```
 
-The path is defined in `include/fileManagement.hpp` (`FileManagement::defaultLocation`). A custom path is not configurable yet.
+The path can be changed through the configuration file described below.
+
+## Configuration
+
+PIG stores its settings in:
+
+```plaintext
+$XDG_CONFIG_HOME/pig/config.toml   # or ~/.config/pig/config.toml
+```
+
+On the first run, PIG creates the file with the default storage path:
+
+```toml
+outputDirectoryPath = "/home/<user>/Programs/AppImage"
+```
+
+To use another directory, edit `outputDirectoryPath` and restart PIG. The directory must already exist; if it does not, PIG falls back to `~/Programs/AppImage/`.
 
 ## Building From Source
 
@@ -64,12 +78,13 @@ The path is defined in `include/fileManagement.hpp` (`FileManagement::defaultLoc
 * CMake 3.25+
 * `pkg-config` (`pkgconf` on Arch Linux)
 * GTKmm 4 development files
+* toml++ development files (`tomlplusplus`)
 * Ninja (recommended, but any CMake generator works)
 
 Install command on Arch Linux / CachyOS:
 
 ```bash
-sudo pacman -S --needed base-devel cmake ninja pkgconf gtkmm-4.0
+sudo pacman -S --needed base-devel cmake ninja pkgconf gtkmm-4.0 tomlplusplus
 ```
 
 ### Compilation Steps
@@ -128,12 +143,12 @@ Running `pig` with no arguments opens the GTK interface:
 pig
 ```
 
-The window lists the installed AppImages and offers:
+The window has an **Applications** page and a **Settings** page (currently a placeholder). The Applications page lists the installed AppImages and offers:
 
 * **Add** - pick an `.AppImage` file and copy it into the managed folder
 * **Refresh** - rescan the managed folder
 * **Play** - launch an installed app
-* **Row menu** - Uninstall (with confirmation dialog), Create/Delete `.home` folder, Create/Delete `.config` folder
+* **Row menu** - Purge app (with confirmation dialog), Open in file manager, Create/Delete `.home` folder, Create/Delete `.config` folder
 * **Main menu** - About dialog
 
 The main operations are also available from the command line:
@@ -145,15 +160,17 @@ The main operations are also available from the command line:
 ./build/pig open /path/to/application.AppImage
 ./build/pig home /path/to/application.AppImage
 ./build/pig delete /path/to/application.AppImage
+./build/pig version
 ```
 
 | Command | What it does |
 | --- | --- |
-| `copy <source>` | Copies the file to `~/Programs/AppImage/<stem>/<file>`, replacing an existing copy, and adds the owner execute permission |
+| `copy <source>` | Copies the file to `<storage>/<stem>/<file>` (default storage is `~/Programs/AppImage/`), replacing an existing copy, and adds the owner execute permission |
 | `show` | Scans the managed folder and lists the installed apps |
 | `open <path>` | Launches the file as a detached subprocess (no shell involved) |
 | `home <path>` | Creates a `<path>.home` directory next to the binary |
 | `delete <path>` | Uninstalls an app by removing its parent directory (binary plus `.home`/`.config` data) |
+| `version`, `--version`, `-v` | Shows the program version |
 | `help`, `--help`, `-h` | Shows the command list |
 
 ## Project Structure
@@ -169,6 +186,7 @@ The main operations are also available from the command line:
 │   └── pig-appimage-manager.desktop
 ├── include
 │   ├── arguments.hpp
+│   ├── config.hpp
 │   ├── fileManagement.hpp
 │   ├── main.hpp
 │   ├── scanApps.hpp
@@ -181,6 +199,7 @@ The main operations are also available from the command line:
 ├── README.md
 └── src
     ├── arguments.cpp
+    ├── config.cpp
     ├── fileManagement.cpp
     ├── main.cpp
     ├── scanApps.cpp
@@ -191,10 +210,10 @@ The main operations are also available from the command line:
 
 ## Current Limitations
 
-* The storage path is hardcoded; there is no flag or config file to change it yet.
+* The storage path can only be changed by editing `config.toml` manually; there is no CLI flag or Settings UI yet.
+* The Settings page is currently a placeholder.
 * `delete` (CLI) removes the whole app directory without asking for confirmation. In the GTK interface, a confirmation dialog is shown.
 * `.home` and `.config` portable mode folders rely on the AppImage runtime itself (supported by AppImages built in 2017 or later); older AppImages ignore them.
-* Apps are identified by the AppImage file stem, so a changed upstream filename creates a separate entry.
 
 ## Roadmap
 
@@ -204,8 +223,8 @@ The main operations are also available from the command line:
 * [x] **Directory Isolation:** Create a dedicated subdirectory for each application.
 * [x] **Ingestion:** Copy the target `.AppImage` into its specific subdirectory.
 * [x] **Permissions:** Apply executable permissions (`chmod +x`) programmatically.
-* [x] **GTK Interface:** List, add, refresh, launch, uninstall, and create sandbox folders from a native window.
-* [ ] **Custom Path:** Accept a storage path via flag or configuration file.
+* [x] **GTK Interface:** List, add, refresh, launch, purge, open the app folder, and create/remove sandbox folders from a native window.
+* [x] **Custom Path:** Accept a storage path via the `config.toml` configuration file.
 * [x] **Sandbox Folders:** Create `<binary>.home` and `<binary>.config` directories next to the binary.
 * [x] **Sandboxed Launch:** The AppImage runtime automatically uses the adjacent `.home`/`.config` folders as `HOME`/`XDG_CONFIG_HOME` in portable mode.
 * [x] **Replace:** Re-importing an existing app copies over its binary.
@@ -218,7 +237,8 @@ The main operations are also available from the command line:
 
 ### Future Backlog
 
-* [ ] **Configuration Management:** Centralize global manager states in `~/.config/pig/` with schema migration support.
+* [ ] **Configuration Management:** Expand `config.toml` to cover more manager settings and add schema migration support.
+* [ ] **Settings UI:** Expose configuration options, including the storage path, from the GTK Settings page.
 * [ ] **Update Engine:** Automate the download and replacement of existing `.AppImage` binaries.
 * [ ] **Synchronization Watchdog:** Detect upstream file name changes and automatically rename active `.home` and `.config` directories to preserve data links.
 * [ ] **Desktop Environment Bridging:** Inject host cursor, font, and GTK/Qt configuration trees directly into the sandboxed `.home` directories.

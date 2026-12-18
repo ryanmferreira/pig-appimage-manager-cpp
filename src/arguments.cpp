@@ -18,16 +18,19 @@ void handleHelp() {
 				   " open <file>   - Open a file\n"
 				   " show          - Display installed apps.\n"
 				   " delete <file> - Delete a file\n"
-				   " home <file>   - Create a .home folder for the specified app\n");
+				   " home <file>   - Create a .home folder for the specified app\n"
+				   " version	   - Display the version of the program\n");
 }
 
 void handleInvalidCommand() {
 	Console::printError("You typed an invalid command.");
 }
+void handleVersion() {
+	Console::print("PIG AppImage Manager v0.1.0\n");
+}
 
 void validateArguments(int argc, char* argv[]) {
-	std::string validCommands[] = {
-		"copy", "open", "home", "delete", "show", "help", "--help", "-h"};
+	std::string validCommands[] = {"copy", "open", "home", "delete", "show", "help", "--help", "-h", "version", "--version", "-v"};
 
 	bool isValidCommand = false;
 
@@ -51,6 +54,9 @@ void validateArguments(int argc, char* argv[]) {
 		return;
 	} else if (command == "show") {
 		listInstalledApps();
+		return;
+	} else if (command == "version" || command == "--version" || command == "-v") {
+		handleVersion();
 		return;
 	}
 
